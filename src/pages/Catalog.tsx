@@ -131,8 +131,6 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${session.access_token}`,
-          'Cache-Control': 'no-cache, no-store, must-revalidate',
-          'Pragma': 'no-cache',
         },
       });
 
