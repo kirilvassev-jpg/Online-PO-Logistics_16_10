@@ -1,0 +1,362 @@
+import { useState, useEffect } from 'react';
+import { ArrowLeft, LogOut, User, Download, RefreshCw, Search, Filter } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
+import { supabase, Order, OrderItem } from '../lib/supabase';
+import * as XLSX from 'xlsx';
+
+const ADMIN_EMAIL = 'k.vassev@raicommerce.bg';
+
+interface OrdersArchiveProps {
+  onNavigateToCatalog: () => void;
+}
+
+export function OrdersArchive({ onNavigateToCatalog }: OrdersArchiveProps) {
+  const { user, profile, signOut } = useAuth();
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [filteredOrders, setFilteredOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [companyFilter, setCompanyFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [changingStatusId, setChangingStatusId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (user?.email !== ADMIN_EMAIL) {
+      alert('Нямате права за достъп до тази страница.');
+      onNavigateToCatalog();
+      return;
+    }
+    loadOrders();
+  }, [user, onNavigateToCatalog]);
+
+  useEffect(() => {
+    applyFilters();
+  }, [orders, companyFilter, statusFilter]);
+
+  async function loadOrders() {
+    try {
+      const { data, error } = await supabase
+        .from('orders')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setOrders(data || []);
+    } catch (error) {
+      console.error('Error loading orders:', error);
+      alert('Грешка при зареждане на заявките');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function applyFilters() {
+    let filtered = [...orders];
+
+    if (companyFilter) {
+      filtered = filtered.filter(order =>
+        order.company_name.toLowerCase().includes(companyFilter.toLowerCase())
+      );
+    }
+
+    if (statusFilter !== 'all') {
+      filtered = filtered.filter(order => order.status === statusFilter);
+    }
+
+    setFilteredOrders(filtered);
+  }
+
+  async function handleStatusChange(orderId: string, newStatus: string) {
+    try {
+      const { error } = await supabase
+        .from('orders')
+        .update({
+          status: newStatus,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', orderId);
+
+      if (error) throw error;
+      alert('Статусът е променен успешно');
+      loadOrders();
+      setChangingStatusId(null);
+    } catch (error: any) {
+      console.error('Error updating status:', error);
+      alert('Грешка при промяна на статуса: ' + error.message);
+    }
+  }
+
+  function downloadOrder(order: Order) {
+    const requestTypeText = order.request_type === 'delivery'
+      ? 'Заявка за доставка'
+      : 'Запитване за оферта';
+
+    const statusText = {
+      pending: 'Изчакваща',
+      processing: 'В процес',
+      completed: 'Завършена',
+      cancelled: 'Отказана'
+    }[order.status];
+
+    const orderSheetData = [
+      ['ДАННИ НА КЛИЕНТА'],
+      [],
+      ['Име на фирма/направление:', order.company_name],
+      ['Имейл:', order.email],
+      ['Телефон:', order.phone],
+      [],
+      ['ДЕТАЙЛИ НА ЗАЯВКАТА'],
+      [],
+      ['Име и Фамилия на Заявителя:', order.applicant_full_name],
+      ['Длъжност на Заявителя:', order.applicant_position],
+      ['Лице за контакт (Технически въпроси):', order.technical_contact],
+      ['Лице за контакт (При получаване на стоки):', order.receiving_contact],
+      ['Наименование на обект / № Възлагане:', order.project_name_or_number || ''],
+      ['Вид заявка:', requestTypeText],
+      ['Желана дата на доставка:', order.desired_date],
+      ['Адрес за доставка:', order.delivery_address],
+      [],
+      ['Допълнителни забележки:', order.additional_notes || '-'],
+      [],
+      ['Статус:', statusText],
+      ['Дата на подаване:', new Date(order.created_at).toLocaleString('bg-BG')],
+    ];
+
+    const materialsSheetData = [
+      ['Код BORA', 'Име', 'Мерна единица', 'Количество'],
+      ...order.items.map((item: OrderItem) => [
+        item.code,
+        item.name,
+        item.unit,
+        item.quantity,
+      ]),
+    ];
+
+    const workbook = XLSX.utils.book_new();
+
+    const orderSheet = XLSX.utils.aoa_to_sheet(orderSheetData);
+    XLSX.utils.book_append_sheet(workbook, orderSheet, 'Заявка');
+
+    const materialsSheet = XLSX.utils.aoa_to_sheet(materialsSheetData);
+    XLSX.utils.book_append_sheet(workbook, materialsSheet, 'Материали');
+
+    const safeCompanyName = order.company_name.replace(/[^a-zA-Z0-9_\-\u0400-\u04ff]/g, '_');
+    const safeApplicantName = order.applicant_full_name.replace(/[^a-zA-Z0-9_\-\u0400-\u04ff]/g, '_');
+    const orderDate = new Date(order.created_at).toISOString().split('T')[0];
+    const fileName = `Zaiavka_${safeCompanyName}_${safeApplicantName}_${orderDate}.xlsx`;
+
+    XLSX.writeFile(workbook, fileName);
+  }
+
+  function getStatusBadgeColor(status: string) {
+    const colors = {
+      pending: 'bg-yellow-100 text-yellow-800',
+      processing: 'bg-blue-100 text-blue-800',
+      completed: 'bg-green-100 text-green-800',
+      cancelled: 'bg-red-100 text-red-800'
+    };
+    return colors[status as keyof typeof colors] || 'bg-gray-100 text-gray-800';
+  }
+
+  function getStatusText(status: string) {
+    const texts = {
+      pending: 'Изчакваща',
+      processing: 'В процес',
+      completed: 'Завършена',
+      cancelled: 'Отказана'
+    };
+    return texts[status as keyof typeof texts] || status;
+  }
+
+  if (!user || user.email !== ADMIN_EMAIL) {
+    return null;
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <div className="text-center">
+          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-accent mb-4"></div>
+          <p className="text-gray-600">Зареждане...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <header className="bg-primary shadow-lg sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div className="bg-white rounded-lg px-3 py-1 flex items-center justify-center" style={{ height: '50px' }}>
+                <img src="/raicommerce-logo.webp" alt="Raicommerce Construction" style={{ height: '40px', width: 'auto' }} className="object-contain" />
+              </div>
+              <button
+                onClick={onNavigateToCatalog}
+                className="text-white hover:bg-white/10 p-2 rounded-lg transition"
+                title="Назад към каталога"
+              >
+                <ArrowLeft className="w-6 h-6" />
+              </button>
+              <div>
+                <h1 className="text-2xl font-bold text-white">Административен Архив на Заявките</h1>
+                {profile && (
+                  <p className="text-sm text-gray-200 mt-1">
+                    {profile.company_name}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-3 px-4 py-2 bg-white/10 rounded-lg">
+                <User className="w-5 h-5 text-white" />
+                <span className="text-sm font-medium text-white">
+                  {profile?.contact_name || user?.email}
+                </span>
+              </div>
+
+              <button
+                onClick={() => signOut()}
+                className="text-white hover:bg-white/10 p-3 rounded-lg transition"
+                title="Изход"
+              >
+                <LogOut className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <div className="bg-white rounded-xl shadow-lg p-6 border-2 border-gray-200">
+          <div className="flex items-center gap-4 mb-6">
+            <Filter className="w-6 h-6 text-accent" />
+            <h2 className="text-xl font-bold text-primary">Филтри</h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
+                <Search className="w-4 h-4" />
+                Име на фирма
+              </label>
+              <input
+                type="text"
+                value={companyFilter}
+                onChange={(e) => setCompanyFilter(e.target.value)}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent transition"
+                placeholder="Търсене по име на фирма..."
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-gray-700 mb-2">
+                Статус
+              </label>
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent transition"
+              >
+                <option value="all">Всички</option>
+                <option value="pending">Изчакваща</option>
+                <option value="processing">В процес</option>
+                <option value="completed">Завършена</option>
+                <option value="cancelled">Отказана</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="mt-4 text-sm text-gray-600">
+            Показани: {filteredOrders.length} от {orders.length} заявки
+          </div>
+        </div>
+
+        <div className="bg-white rounded-xl shadow-lg overflow-hidden border-2 border-gray-200">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead className="bg-primary text-white">
+                <tr>
+                  <th className="px-6 py-4 text-left text-sm font-semibold">Дата на подаване</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold">Име на фирмата</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold">Заявител</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold">Вид заявка</th>
+                  <th className="px-6 py-4 text-left text-sm font-semibold">Статус</th>
+                  <th className="px-6 py-4 text-right text-sm font-semibold">Действия</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-200">
+                {filteredOrders.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-6 py-12 text-center text-gray-500">
+                      {orders.length === 0 ? 'Няма налични заявки.' : 'Няма заявки, отговарящи на филтрите.'}
+                    </td>
+                  </tr>
+                ) : (
+                  filteredOrders.map((order) => (
+                    <tr key={order.id} className="hover:bg-gray-50 transition">
+                      <td className="px-6 py-4 text-sm text-gray-700">
+                        {new Date(order.created_at).toLocaleString('bg-BG')}
+                      </td>
+                      <td className="px-6 py-4 text-sm font-semibold text-primary">
+                        {order.company_name}
+                      </td>
+                      <td className="px-6 py-4 text-sm text-gray-700">
+                        {order.applicant_full_name}
+                      </td>
+                      <td className="px-6 py-4 text-sm text-gray-700">
+                        {order.request_type === 'delivery' ? 'Доставка' : 'Оферта'}
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold ${getStatusBadgeColor(order.status)}`}>
+                          {getStatusText(order.status)}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => downloadOrder(order)}
+                            className="bg-accent text-white px-4 py-2 rounded-lg hover:bg-accent-dark transition flex items-center gap-2 text-sm font-semibold shadow-sm"
+                            title="Свали заявка"
+                          >
+                            <Download className="w-4 h-4" />
+                            Свали
+                          </button>
+
+                          {changingStatusId === order.id ? (
+                            <select
+                              value={order.status}
+                              onChange={(e) => handleStatusChange(order.id, e.target.value)}
+                              onBlur={() => setChangingStatusId(null)}
+                              autoFocus
+                              className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent focus:border-transparent"
+                            >
+                              <option value="pending">Изчакваща</option>
+                              <option value="processing">В процес</option>
+                              <option value="completed">Завършена</option>
+                              <option value="cancelled">Отказана</option>
+                            </select>
+                          ) : (
+                            <button
+                              onClick={() => setChangingStatusId(order.id)}
+                              className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition flex items-center gap-2 text-sm font-semibold shadow-sm"
+                              title="Промени статус"
+                            >
+                              <RefreshCw className="w-4 h-4" />
+                              Промени статус
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

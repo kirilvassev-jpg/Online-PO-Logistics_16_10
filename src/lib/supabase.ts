@@ -1,0 +1,81 @@
+import { createClient } from '@supabase/supabase-js';
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+if (!supabaseUrl || !supabaseAnonKey) {
+  throw new Error('Missing Supabase environment variables');
+}
+
+export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+
+export type Profile = {
+  id: string;
+  company_name: string;
+  contact_name: string;
+  phone: string;
+  email: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Category = {
+  id: string;
+  name: string;
+  created_at: string;
+};
+
+export type Product = {
+  id: string;
+  code_bora: string;
+  name: string;
+  unit: string;
+  category_id: string | null;
+  supplier: string | null;
+  manufacturer: string | null;
+  created_at: string;
+};
+
+export type CartItem = Product & {
+  quantity: number;
+};
+
+export type OrderDetails = {
+  applicantFullName: string;
+  applicantPosition: string;
+  technicalContact: string;
+  receivingContact: string;
+  projectNameOrNumber: string;
+  requestType: 'delivery' | 'quote';
+  desiredDate: string;
+  deliveryAddress: string;
+  additionalNotes: string;
+};
+
+export type OrderItem = {
+  code: string;
+  name: string;
+  unit: string;
+  quantity: number;
+};
+
+export type Order = {
+  id: string;
+  user_id: string;
+  company_name: string;
+  email: string;
+  phone: string;
+  applicant_full_name: string;
+  applicant_position: string;
+  technical_contact: string;
+  receiving_contact: string;
+  project_name_or_number: string;
+  request_type: 'delivery' | 'quote';
+  desired_date: string;
+  delivery_address: string;
+  additional_notes: string;
+  items: OrderItem[];
+  status: 'pending' | 'processing' | 'completed' | 'cancelled';
+  created_at: string;
+  updated_at: string;
+};
