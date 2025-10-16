@@ -57,20 +57,19 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
   async function loadProducts() {
     try {
       setSearching(true);
+      console.log('🔍 Loading products with filters:', {
+        category: selectedCategory,
+        supplier: selectedSupplier,
+        manufacturer: selectedManufacturer,
+        search: searchQuery,
+      });
+
       let query = supabase
         .from('products')
         .select('*');
 
       if (selectedCategory !== 'all') {
         query = query.eq('category_id', selectedCategory);
-      }
-
-      if (selectedSupplier !== 'all') {
-        query = query.eq('supplier', selectedSupplier);
-      }
-
-      if (selectedManufacturer !== 'all') {
-        query = query.eq('manufacturer', selectedManufacturer);
       }
 
       if (searchQuery.trim()) {
@@ -83,8 +82,29 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
 
       if (error) throw error;
 
-      setProducts(data || []);
-      setFilteredProducts(data || []);
+      let filteredData = data || [];
+
+      if (selectedSupplier !== 'all') {
+        const normalizedSupplier = selectedSupplier.toUpperCase().trim();
+        filteredData = filteredData.filter(product => {
+          const productSupplier = (product.supplier || '').toUpperCase().trim();
+          return productSupplier === normalizedSupplier;
+        });
+        console.log(`✅ Filtered by supplier "${normalizedSupplier}": ${filteredData.length} products`);
+      }
+
+      if (selectedManufacturer !== 'all') {
+        const normalizedManufacturer = selectedManufacturer.toUpperCase().trim();
+        filteredData = filteredData.filter(product => {
+          const productManufacturer = (product.manufacturer || '').toUpperCase().trim();
+          return productManufacturer === normalizedManufacturer;
+        });
+        console.log(`✅ Filtered by manufacturer "${normalizedManufacturer}": ${filteredData.length} products`);
+      }
+
+      console.log(`📦 Final product count: ${filteredData.length}`);
+      setProducts(filteredData);
+      setFilteredProducts(filteredData);
     } catch (error) {
       console.error('Error loading products:', error);
     } finally {
