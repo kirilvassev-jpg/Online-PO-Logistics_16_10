@@ -66,7 +66,7 @@ export function CartDrawer({
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex-1">
                       <div className="text-xs font-medium text-accent mb-1">
-                        {item.code}
+                        {item.code_bora}
                       </div>
                       <h3 className="font-semibold text-primary">
                         {item.name}

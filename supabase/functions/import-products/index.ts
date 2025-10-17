@@ -373,7 +373,9 @@ Deno.serve(async (req: Request) => {
           });
         }
 
-        console.log(`  💾 Upserting ${batchProducts.length} products (ON CONFLICT code_bora DO UPDATE)...`);
+        console.log(`  💾 Upserting ${batchProducts.length} products...`);
+        console.log(`  🔧 UPSERT strategy: ON CONFLICT (code_bora) DO UPDATE`);
+        console.log(`  📋 Constraint used: products_code_bora_unique`);
 
         const { error: upsertError } = await supabaseClient
           .from('products')
@@ -385,6 +387,7 @@ Deno.serve(async (req: Request) => {
         if (upsertError) {
           const errorMsg = `UPSERT грешка в batch ${batchIndex + 1}: ${formatError(upsertError)}`;
           console.error('  ❌', errorMsg);
+          console.error('  📦 Failed batch data (first 3 products):', JSON.stringify(batchProducts.slice(0, 3), null, 2));
           throw new Error(errorMsg);
         }
 

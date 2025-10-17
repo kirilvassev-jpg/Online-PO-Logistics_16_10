@@ -19,7 +19,7 @@
  * - When INACTIVE: ALL products are shown (no filtering)
  * - When ACTIVE: Only products matching the normalized filter value are shown
  */
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { ShoppingCart, LogOut, User, Settings, Archive, Search } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, Product, CartItem, OrderDetails, Category } from '../lib/supabase';
@@ -37,7 +37,6 @@ const ADMIN_EMAIL = 'k.vassev@raicommerce.bg';
 
 export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMTP }: CatalogProps) {
   const { user, profile, signOut } = useAuth();
-  const [products, setProducts] = useState<Product[]>([]);
 
   // CRITICAL: Filter state initialized as EMPTY arrays []
   // Data ONLY comes from loadFilters() API call to get-filters edge function
@@ -161,7 +160,6 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
       }
 
       console.log(`📦 Final product count: ${filteredData.length}`);
-      setProducts(filteredData);
       setFilteredProducts(filteredData);
     } catch (error) {
       console.error('Error loading products:', error);
@@ -245,10 +243,6 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
       setManufacturers([]);
       setCategories([]);
     }
-  }
-
-  async function loadCategories() {
-    console.log('⚠️  loadCategories() is deprecated - using loadFilters() instead');
   }
 
   function addToCart(product: Product) {
