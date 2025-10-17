@@ -82,9 +82,14 @@ Deno.serve(async (req: Request) => {
     const categories = categoriesResult.data || [];
 
     console.log('✅ Loaded filters:');
-    console.log('  Suppliers:', suppliers.length);
-    console.log('  Manufacturers:', manufacturers.length);
-    console.log('  Categories:', categories.length);
+    console.log('  Suppliers:', suppliers.length, suppliers.slice(0, 5));
+    console.log('  Manufacturers:', manufacturers.length, manufacturers.slice(0, 5));
+    console.log('  Categories:', categories.length, categories.slice(0, 5));
+    console.log('📦 Full result object:', JSON.stringify({
+      suppliers: suppliers.slice(0, 3),
+      manufacturers: manufacturers.slice(0, 3),
+      categories: categories.slice(0, 3),
+    }, null, 2));
 
     const result = {
       suppliers,
