@@ -21,9 +21,9 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
   const [suppliers, setSuppliers] = useState<string[]>([]);
   const [manufacturers, setManufacturers] = useState<string[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [selectedSupplier, setSelectedSupplier] = useState<string>('all');
-  const [selectedManufacturer, setSelectedManufacturer] = useState<string>('all');
+  const [selectedCategory, setSelectedCategory] = useState<string>('');
+  const [selectedSupplier, setSelectedSupplier] = useState<string>('');
+  const [selectedManufacturer, setSelectedManufacturer] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -58,17 +58,17 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
     try {
       setSearching(true);
       console.log('🔍 Loading products with filters:', {
-        category: selectedCategory,
-        supplier: selectedSupplier,
-        manufacturer: selectedManufacturer,
-        search: searchQuery,
+        category: selectedCategory || '(none - showing all)',
+        supplier: selectedSupplier || '(none - showing all)',
+        manufacturer: selectedManufacturer || '(none - showing all)',
+        search: searchQuery || '(none)',
       });
 
       let query = supabase
         .from('products')
         .select('*');
 
-      if (selectedCategory !== 'all') {
+      if (selectedCategory && selectedCategory !== 'all' && selectedCategory.trim() !== '') {
         query = query.eq('category_id', selectedCategory);
       }
 
@@ -83,23 +83,28 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
       if (error) throw error;
 
       let filteredData = data || [];
+      console.log(`📊 Initial query results: ${filteredData.length} products`);
 
-      if (selectedSupplier !== 'all') {
+      if (selectedSupplier && selectedSupplier !== 'all' && selectedSupplier.trim() !== '') {
         const normalizedSupplier = selectedSupplier.toUpperCase().trim();
         filteredData = filteredData.filter(product => {
           const productSupplier = (product.supplier || '').toUpperCase().trim();
           return productSupplier === normalizedSupplier;
         });
         console.log(`✅ Filtered by supplier "${normalizedSupplier}": ${filteredData.length} products`);
+      } else {
+        console.log(`⏭️ No supplier filter applied, keeping all ${filteredData.length} products`);
       }
 
-      if (selectedManufacturer !== 'all') {
+      if (selectedManufacturer && selectedManufacturer !== 'all' && selectedManufacturer.trim() !== '') {
         const normalizedManufacturer = selectedManufacturer.toUpperCase().trim();
         filteredData = filteredData.filter(product => {
           const productManufacturer = (product.manufacturer || '').toUpperCase().trim();
           return productManufacturer === normalizedManufacturer;
         });
         console.log(`✅ Filtered by manufacturer "${normalizedManufacturer}": ${filteredData.length} products`);
+      } else {
+        console.log(`⏭️ No manufacturer filter applied, keeping all ${filteredData.length} products`);
       }
 
       console.log(`📦 Final product count: ${filteredData.length}`);
@@ -411,7 +416,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
                   onChange={(e) => setSelectedCategory(e.target.value)}
                   className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent transition bg-white"
                 >
-                  <option value="all">Всички</option>
+                  <option value="">Всички</option>
                   {categories.map((category) => (
                     <option key={category.id} value={category.id}>
                       {category.name}
@@ -429,7 +434,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
                   onChange={(e) => setSelectedSupplier(e.target.value)}
                   className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent transition bg-white"
                 >
-                  <option value="all">Всички</option>
+                  <option value="">Всички</option>
                   {suppliers.map((supplier) => (
                     <option key={supplier} value={supplier}>
                       {supplier}
@@ -447,7 +452,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
                   onChange={(e) => setSelectedManufacturer(e.target.value)}
                   className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent transition bg-white"
                 >
-                  <option value="all">Всички</option>
+                  <option value="">Всички</option>
                   {manufacturers.map((manufacturer) => (
                     <option key={manufacturer} value={manufacturer}>
                       {manufacturer}
@@ -487,7 +492,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
               <p className="text-gray-600 text-lg">
                 {searchQuery.trim()
                   ? `Няма намерени материали за "${searchQuery}"`
-                  : selectedCategory === 'all'
+                  : !selectedCategory || selectedCategory === ''
                   ? 'Няма налични продукти'
                   : 'Няма продукти в тази категория'}
               </p>
