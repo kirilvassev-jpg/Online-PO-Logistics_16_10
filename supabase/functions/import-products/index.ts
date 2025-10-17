@@ -376,12 +376,14 @@ Deno.serve(async (req: Request) => {
         console.log(`  💾 Upserting ${batchProducts.length} products...`);
         console.log(`  🔧 UPSERT strategy: ON CONFLICT (code_bora) DO UPDATE`);
         console.log(`  📋 Constraint used: products_code_bora_unique`);
+        console.log(`  ⚙️  Behavior: Duplicate code_bora will UPDATE existing record`);
 
         const { error: upsertError } = await supabaseClient
           .from('products')
           .upsert(batchProducts, {
             onConflict: 'code_bora',
-            ignoreDuplicates: false
+            ignoreDuplicates: false,
+            defaultToNull: false
           });
 
         if (upsertError) {
