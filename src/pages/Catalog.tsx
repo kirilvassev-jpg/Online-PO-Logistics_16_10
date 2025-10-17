@@ -1,3 +1,24 @@
+/**
+ * HARDCODED FILTER NORMALIZATION LOGIC
+ * =====================================
+ * This component implements strict, case-insensitive filtering with whitespace normalization.
+ *
+ * Column Names (HARDCODED):
+ * - product.category_id (UUID reference to categories table)
+ * - product.supplier (text field)
+ * - product.manufacturer (text field)
+ *
+ * Filter Normalization Strategy:
+ * 1. ALL filter values are converted: .toUpperCase().trim()
+ * 2. ALL product field values are converted: .toUpperCase().trim()
+ * 3. Comparison is exact match after normalization
+ * 4. Empty/null values are treated as empty string ""
+ *
+ * Empty State Logic (Default Behavior):
+ * - Filter is INACTIVE if: value is "", null, undefined, or "all"
+ * - When INACTIVE: ALL products are shown (no filtering)
+ * - When ACTIVE: Only products matching the normalized filter value are shown
+ */
 import { useState, useEffect, useCallback } from 'react';
 import { ShoppingCart, LogOut, User, Settings, Archive, Search } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -41,6 +62,14 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
     additionalNotes: '',
   });
 
+  const normalizeFilterValue = (value: string | null | undefined): string => {
+    return (value || '').toUpperCase().trim();
+  };
+
+  const isFilterActive = (filterValue: string): boolean => {
+    return !!(filterValue && filterValue !== 'all' && filterValue.trim() !== '');
+  };
+
   useEffect(() => {
     console.log('🚀 Catalog mounted - loading filters with aggressive cache busting');
     loadFilters();
@@ -63,13 +92,16 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
         manufacturer: selectedManufacturer || '(none - showing all)',
         search: searchQuery || '(none)',
       });
+      console.log('📋 Hardcoded column names: product.supplier, product.manufacturer, product.category_id');
+      console.log('🔧 Filter normalization: ALL values converted to UPPER + TRIM before comparison');
 
       let query = supabase
         .from('products')
         .select('*');
 
-      if (selectedCategory && selectedCategory !== 'all' && selectedCategory.trim() !== '') {
+      if (isFilterActive(selectedCategory)) {
         query = query.eq('category_id', selectedCategory);
+        console.log(`🔍 Category filter active: ${selectedCategory}`);
       }
 
       if (searchQuery.trim()) {
@@ -85,26 +117,32 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
       let filteredData = data || [];
       console.log(`📊 Initial query results: ${filteredData.length} products`);
 
-      if (selectedSupplier && selectedSupplier !== 'all' && selectedSupplier.trim() !== '') {
-        const normalizedSupplier = selectedSupplier.toUpperCase().trim();
+      if (isFilterActive(selectedSupplier)) {
+        const normalizedSupplierFilter = normalizeFilterValue(selectedSupplier);
+        console.log(`🔍 Supplier filter active: original="${selectedSupplier}" normalized="${normalizedSupplierFilter}"`);
+
+        const beforeCount = filteredData.length;
         filteredData = filteredData.filter(product => {
-          const productSupplier = (product.supplier || '').toUpperCase().trim();
-          return productSupplier === normalizedSupplier;
+          const normalizedProductSupplier = normalizeFilterValue(product.supplier);
+          return normalizedProductSupplier === normalizedSupplierFilter;
         });
-        console.log(`✅ Filtered by supplier "${normalizedSupplier}": ${filteredData.length} products`);
+        console.log(`✅ Supplier filter applied: ${beforeCount} → ${filteredData.length} products`);
       } else {
-        console.log(`⏭️ No supplier filter applied, keeping all ${filteredData.length} products`);
+        console.log(`⏭️ Supplier filter INACTIVE (value: "${selectedSupplier || 'empty'}"), showing all ${filteredData.length} products`);
       }
 
-      if (selectedManufacturer && selectedManufacturer !== 'all' && selectedManufacturer.trim() !== '') {
-        const normalizedManufacturer = selectedManufacturer.toUpperCase().trim();
+      if (isFilterActive(selectedManufacturer)) {
+        const normalizedManufacturerFilter = normalizeFilterValue(selectedManufacturer);
+        console.log(`🔍 Manufacturer filter active: original="${selectedManufacturer}" normalized="${normalizedManufacturerFilter}"`);
+
+        const beforeCount = filteredData.length;
         filteredData = filteredData.filter(product => {
-          const productManufacturer = (product.manufacturer || '').toUpperCase().trim();
-          return productManufacturer === normalizedManufacturer;
+          const normalizedProductManufacturer = normalizeFilterValue(product.manufacturer);
+          return normalizedProductManufacturer === normalizedManufacturerFilter;
         });
-        console.log(`✅ Filtered by manufacturer "${normalizedManufacturer}": ${filteredData.length} products`);
+        console.log(`✅ Manufacturer filter applied: ${beforeCount} → ${filteredData.length} products`);
       } else {
-        console.log(`⏭️ No manufacturer filter applied, keeping all ${filteredData.length} products`);
+        console.log(`⏭️ Manufacturer filter INACTIVE (value: "${selectedManufacturer || 'empty'}"), showing all ${filteredData.length} products`);
       }
 
       console.log(`📦 Final product count: ${filteredData.length}`);
