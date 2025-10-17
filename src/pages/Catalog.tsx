@@ -38,6 +38,10 @@ const ADMIN_EMAIL = 'k.vassev@raicommerce.bg';
 export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMTP }: CatalogProps) {
   const { user, profile, signOut } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
+
+  // CRITICAL: Filter state initialized as EMPTY arrays []
+  // Data ONLY comes from loadFilters() API call to get-filters edge function
+  // NO hardcoded fallback data exists anywhere in the codebase
   const [categories, setCategories] = useState<Category[]>([]);
   const [suppliers, setSuppliers] = useState<string[]>([]);
   const [manufacturers, setManufacturers] = useState<string[]>([]);
@@ -74,6 +78,17 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
     console.log('🚀 Catalog mounted - loading filters with aggressive cache busting');
     loadFilters();
   }, []);
+
+  useEffect(() => {
+    console.log('📊 Filter state changed:', {
+      suppliers: suppliers.length,
+      manufacturers: manufacturers.length,
+      categories: categories.length,
+      suppliersArray: suppliers,
+      manufacturersArray: manufacturers,
+      categoriesArray: categories,
+    });
+  }, [suppliers, manufacturers, categories]);
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
@@ -205,12 +220,27 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
         console.log('📁 First 3 categories:', result.categories.slice(0, 3));
       }
 
-      setSuppliers(result.suppliers || []);
-      setManufacturers(result.manufacturers || []);
-      setCategories(result.categories || []);
+      const finalSuppliers = result.suppliers || [];
+      const finalManufacturers = result.manufacturers || [];
+      const finalCategories = result.categories || [];
+
+      console.log('🎯 Setting filter state:', {
+        suppliers: finalSuppliers.length,
+        manufacturers: finalManufacturers.length,
+        categories: finalCategories.length,
+      });
+
+      setSuppliers(finalSuppliers);
+      setManufacturers(finalManufacturers);
+      setCategories(finalCategories);
+
+      if (finalSuppliers.length === 0 && finalManufacturers.length === 0 && finalCategories.length === 0) {
+        console.warn('⚠️ ALL FILTERS ARE EMPTY - No data returned from API');
+      }
     } catch (error: any) {
       console.error('❌ Error loading filters:', error);
       console.error('❌ Error details:', error.message, error.stack);
+      console.warn('🧹 CLEARING ALL FILTERS - Setting to empty arrays []');
       setSuppliers([]);
       setManufacturers([]);
       setCategories([]);
