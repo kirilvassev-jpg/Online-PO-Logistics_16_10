@@ -130,7 +130,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
       const cacheBuster = `cacheBuster=${Date.now()}`;
       const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/get-filters?${cacheBuster}`;
 
-      console.log('Fetching from:', apiUrl);
+      console.log('📡 Fetching filters from:', apiUrl);
 
       const response = await fetch(apiUrl, {
         method: 'GET',
@@ -139,25 +139,40 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
         },
       });
 
+      console.log('📥 Response status:', response.status, response.statusText);
+
       if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.error || 'Грешка при зареждане на филтрите');
+        const errorText = await response.text();
+        console.error('❌ Response error:', errorText);
+        throw new Error(errorText || 'Грешка при зареждане на филтрите');
       }
 
       const result = await response.json();
 
-      console.log('✅ Filters loaded:', {
+      console.log('✅ Raw filters data from Supabase:', result);
+      console.log('📊 Filter counts:', {
         suppliers: result.suppliers?.length || 0,
         manufacturers: result.manufacturers?.length || 0,
         categories: result.categories?.length || 0,
         timestamp: result.timestamp,
       });
 
+      if (result.suppliers && result.suppliers.length > 0) {
+        console.log('🏢 First 3 suppliers:', result.suppliers.slice(0, 3));
+      }
+      if (result.manufacturers && result.manufacturers.length > 0) {
+        console.log('🏭 First 3 manufacturers:', result.manufacturers.slice(0, 3));
+      }
+      if (result.categories && result.categories.length > 0) {
+        console.log('📁 First 3 categories:', result.categories.slice(0, 3));
+      }
+
       setSuppliers(result.suppliers || []);
       setManufacturers(result.manufacturers || []);
       setCategories(result.categories || []);
     } catch (error: any) {
       console.error('❌ Error loading filters:', error);
+      console.error('❌ Error details:', error.message, error.stack);
       setSuppliers([]);
       setManufacturers([]);
       setCategories([]);
