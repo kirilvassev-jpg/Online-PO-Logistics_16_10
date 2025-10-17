@@ -34,6 +34,7 @@ interface CatalogProps {
 }
 
 const ADMIN_EMAIL = 'k.vassev@raicommerce.bg';
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://wcsdjfsohqanxcppcvvk.supabase.co';
 
 export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMTP }: CatalogProps) {
   const { user, profile, signOut } = useAuth();
@@ -179,7 +180,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
       }
 
       const cacheBuster = `cacheBuster=${Date.now()}`;
-      const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/get-filters?${cacheBuster}`;
+      const apiUrl = `${SUPABASE_URL}/functions/v1/get-filters?${cacheBuster}`;
 
       console.log('📡 Fetching filters from:', apiUrl);
 
@@ -317,7 +318,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
         return;
       }
 
-      const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-order-email`;
+      const apiUrl = `${SUPABASE_URL}/functions/v1/send-order-email`;
 
       const response = await fetch(apiUrl, {
         method: 'POST',

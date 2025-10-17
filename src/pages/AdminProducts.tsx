@@ -8,6 +8,7 @@ interface AdminProductsProps {
 }
 
 const ADMIN_EMAIL = 'k.vassev@raicommerce.bg';
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://wcsdjfsohqanxcppcvvk.supabase.co';
 
 export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
   const { user, profile, signOut } = useAuth();
@@ -232,7 +233,7 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
         throw new Error('Не сте оторизиран');
       }
 
-      const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/clear-materials`;
+      const apiUrl = `${SUPABASE_URL}/functions/v1/clear-materials`;
 
       console.log('Sending clear request to:', apiUrl);
 
@@ -290,7 +291,7 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
       const formData = new FormData();
       formData.append('file', file);
 
-      const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/import-products`;
+      const apiUrl = `${SUPABASE_URL}/functions/v1/import-products`;
 
       console.log('Sending request to:', apiUrl);
 
