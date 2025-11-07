@@ -19,7 +19,7 @@
  * - When INACTIVE: ALL products are shown (no filtering)
  * - When ACTIVE: Only products matching the normalized filter value are shown
  */
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { ShoppingCart, LogOut, User, Settings, Archive, Search } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, Product, CartItem, OrderDetails, Category } from '../lib/supabase';
@@ -79,11 +79,20 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
     loadFilters();
   }, []);
 
+  const selectorWindowRef = useRef<Window | null>(null);
+
   useEffect(() => {
+    const ORIGIN = window.location.origin;
     const handler = (e: MessageEvent) => {
+      if (e.origin !== ORIGIN) return;
       if (e.data?.type === 'ADD_MATERIALS') {
-        const items = e.data.items as Product[];
-        items.forEach((p) => addToCart(p));
+        const items = (e.data.items as Array<any>) ?? [];
+        items.forEach((p: any) => {
+          const qty = typeof p.__qty === 'number' && p.__qty > 0 ? p.__qty : 1;
+          for (let i = 0; i < qty; i++) {
+            addToCart(p);
+          }
+        });
       }
     };
     window.addEventListener('message', handler);
@@ -506,7 +515,14 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
                     const value = e.target.value;
                     setSelectedCategory(value);
                     if (value) {
-                      window.open(`/select-materials/${value}`, '_blank', 'noopener,noreferrer');
+                      const url = `/select-materials/${value}`;
+                      const name = 'material-selector';
+                      if (!selectorWindowRef.current || selectorWindowRef.current.closed) {
+                        selectorWindowRef.current = window.open(url, name, 'noopener,noreferrer') as Window | null;
+                      } else {
+                        selectorWindowRef.current.location.href = url;
+                        selectorWindowRef.current.focus();
+                      }
                     }
                   }}
                   className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent transition bg-white"
