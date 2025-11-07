@@ -1,40 +1,50 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { X, Search, Plus, Minus, Trash2, Check } from 'lucide-react';
-import { supabase, Product } from '../lib/supabase';
+import { useParams, useNavigate } from 'react-router-dom';
+import { Search, Plus, Minus, Trash2, Check, ChevronDown } from 'lucide-react';
+import { supabase, Product, Category } from '../lib/supabase';
+import { useCart } from '../contexts/CartContext';
 
-type CartItem = { product: Product; qty: number };
-
-const getParentOrigin = (): string => {
-  try {
-    return window.opener ? new URL(window.opener.location.href).origin : '*';
-  } catch {
-    return '*';
-  }
-};
+type MiniCartItem = { product: Product; qty: number };
 
 export default function SelectMaterials() {
+  const navigate = useNavigate();
   const { categoryId } = useParams<{ categoryId: string }>();
-  const [loading, setLoading] = useState(false);
+  const { addToCart } = useCart();
+
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string | undefined>(categoryId);
   const [materials, setMaterials] = useState<Product[]>([]);
   const [query, setQuery] = useState('');
-  const [cart, setCart] = useState<Record<string, CartItem>>({});
+  const [loading, setLoading] = useState(false);
+  const [miniCart, setMiniCart] = useState<Record<string, MiniCartItem>>({});
   const [justSaved, setJustSaved] = useState(false);
-  const PARENT_ORIGIN = getParentOrigin();
 
   useEffect(() => {
-    if (!categoryId) return;
+    (async () => {
+      const { data, error } = await supabase.from('categories').select('id, name').order('name');
+      if (!error && data) setCategories(data as Category[]);
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (categoryId && categoryId !== selectedCategory) {
+      setSelectedCategory(categoryId);
+    }
+  }, [categoryId]);
+
+  useEffect(() => {
+    if (!selectedCategory) return;
     setLoading(true);
     (async () => {
       const { data, error } = await supabase
         .from('products')
         .select('*')
-        .eq('category_id', categoryId)
+        .eq('category_id', selectedCategory)
         .order('name', { ascending: true });
       if (!error && data) setMaterials(data as Product[]);
       setLoading(false);
     })();
-  }, [categoryId]);
+  }, [selectedCategory]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toUpperCase();
@@ -42,12 +52,12 @@ export default function SelectMaterials() {
     return materials.filter(m => (m.name ?? '').toUpperCase().includes(q) || (m.code_bora ?? '').toUpperCase().includes(q));
   }, [materials, query]);
 
-  const addOne = (p: Product) => setCart(prev => {
-    const cur = prev[p.id]?.qty ?? 0;
-    return { ...prev, [p.id]: { product: p, qty: cur + 1 } };
-  });
+  const addOne = (p: Product) => setMiniCart(prev => ({
+    ...prev,
+    [p.id]: { product: p, qty: (prev[p.id]?.qty ?? 0) + 1 }
+  }));
 
-  const removeOne = (id: string) => setCart(prev => {
+  const removeOne = (id: string) => setMiniCart(prev => {
     const next = { ...prev };
     if (!next[id]) return prev;
     next[id].qty -= 1;
@@ -55,49 +65,63 @@ export default function SelectMaterials() {
     return next;
   });
 
-  const removeAll = (id: string) => setCart(prev => {
-    const next = { ...prev };
-    delete next[id];
-    return next;
+  const removeAll = (id: string) => setMiniCart(prev => {
+    const n = { ...prev };
+    delete n[id];
+    return n;
   });
 
-  const clearCart = () => setCart({});
+  const clearMiniCart = () => setMiniCart({});
 
-  const itemsArray = Object.values(cart);
+  const itemsArray = Object.values(miniCart);
   const totalItems = itemsArray.reduce((s, i) => s + i.qty, 0);
 
-  const postToParent = () => {
-    if (!window.opener) return;
-    const payload = itemsArray.map(({ product, qty }) => ({ ...product, __qty: qty }));
-    window.opener.postMessage({ type: 'ADD_MATERIALS', items: payload }, PARENT_ORIGIN || '*');
-  };
-
-  const confirmAndClose = () => {
-    postToParent();
-    window.close();
-  };
-
   const confirmAndStay = () => {
-    postToParent();
-    clearCart();
+    itemsArray.forEach(({ product, qty }) => addToCart(product, qty));
+    clearMiniCart();
     setJustSaved(true);
     setTimeout(() => setJustSaved(false), 1500);
   };
 
+  const confirmAndBackToCatalog = () => {
+    itemsArray.forEach(({ product, qty }) => addToCart(product, qty));
+    navigate('/');
+  };
+
+  const onCategoryChange = (id: string) => {
+    if (!id) return;
+    setSelectedCategory(id);
+    navigate(`/select-materials/${id}`);
+    clearMiniCart();
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 grid grid-rows-[auto_1fr]">
-      <div className="bg-white border-b px-6 py-4 flex items-center justify-between sticky top-0 z-10">
-        <h1 className="text-lg font-semibold">Избор на материали</h1>
+      <div className="bg-white border-b px-6 py-4 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-10">
         <div className="flex items-center gap-3">
+          <h1 className="text-lg font-semibold">Избор на материали</h1>
           {justSaved && (
             <span className="inline-flex items-center gap-1 text-sm text-green-700">
               <Check size={16} /> Записано
             </span>
           )}
-          <button onClick={() => window.close()} className="p-2 rounded-lg hover:bg-gray-100" aria-label="Затвори">
-            <X />
-          </button>
         </div>
+        <label className="flex items-center gap-2 text-sm font-medium">
+          Категория
+          <div className="relative">
+            <select
+              value={selectedCategory ?? ''}
+              onChange={(e) => onCategoryChange(e.target.value)}
+              className="appearance-none border rounded-xl px-3 py-2 pr-8 bg-white"
+            >
+              <option value="" disabled>Избери…</option>
+              {categories.map(c => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-gray-500" size={16} />
+          </div>
+        </label>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-0">
@@ -112,7 +136,9 @@ export default function SelectMaterials() {
             />
           </div>
 
-          {loading ? (
+          {!selectedCategory ? (
+            <p className="text-center text-gray-500">Моля, изберете категория.</p>
+          ) : loading ? (
             <p className="text-center">Зареждане…</p>
           ) : filtered.length === 0 ? (
             <p className="text-center text-gray-500">Няма материали в тази категория.</p>
@@ -143,7 +169,7 @@ export default function SelectMaterials() {
           <div className="flex items-center justify-between mb-3">
             <h2 className="font-semibold">Количка ({totalItems})</h2>
             {itemsArray.length > 0 && (
-              <button onClick={clearCart} className="text-sm text-gray-600 hover:underline">
+              <button onClick={clearMiniCart} className="text-sm text-gray-600 hover:underline">
                 Изчисти
               </button>
             )}
@@ -199,10 +225,10 @@ export default function SelectMaterials() {
             </button>
             <button
               className="px-4 py-2 rounded-xl border hover:bg-gray-50 transition disabled:opacity-50"
-              onClick={confirmAndClose}
+              onClick={confirmAndBackToCatalog}
               disabled={itemsArray.length === 0}
             >
-              Добави в количката и затвори
+              Добави и към каталога
             </button>
           </div>
         </aside>

@@ -19,10 +19,12 @@
  * - When INACTIVE: ALL products are shown (no filtering)
  * - When ACTIVE: Only products matching the normalized filter value are shown
  */
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ShoppingCart, LogOut, User, Settings, Archive, Search } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { supabase, Product, CartItem, OrderDetails, Category } from '../lib/supabase';
+import { useCart } from '../contexts/CartContext';
+import { supabase, Product, OrderDetails, Category } from '../lib/supabase';
 import { ProductCard } from '../components/ProductCard';
 import { CartDrawer } from '../components/CartDrawer';
 import { OrderForm } from '../components/OrderForm';
@@ -37,7 +39,9 @@ const ADMIN_EMAIL = 'k.vassev@raicommerce.bg';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://wcsdjfsohqanxcppcvvk.supabase.co';
 
 export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMTP }: CatalogProps) {
+  const navigate = useNavigate();
   const { user, profile, signOut } = useAuth();
+  const { cartItems, addToCart: addToGlobalCart, updateQuantity, removeItem, clearCart } = useCart();
 
   // CRITICAL: Filter state initialized as EMPTY arrays []
   // Data ONLY comes from loadFilters() API call to get-filters edge function
@@ -50,7 +54,6 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
   const [selectedSupplier, setSelectedSupplier] = useState<string>('');
   const [selectedManufacturer, setSelectedManufacturer] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
@@ -79,25 +82,6 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
     loadFilters();
   }, []);
 
-  const selectorWindowRef = useRef<Window | null>(null);
-
-  useEffect(() => {
-    const ORIGIN = window.location.origin;
-    const handler = (e: MessageEvent) => {
-      if (e.origin !== ORIGIN) return;
-      if (e.data?.type === 'ADD_MATERIALS') {
-        const items = (e.data.items as Array<any>) ?? [];
-        items.forEach((p: any) => {
-          const qty = typeof p.__qty === 'number' && p.__qty > 0 ? p.__qty : 1;
-          for (let i = 0; i < qty; i++) {
-            addToCart(p);
-          }
-        });
-      }
-    };
-    window.addEventListener('message', handler);
-    return () => window.removeEventListener('message', handler);
-  }, []);
 
   useEffect(() => {
     console.log('📊 Filter state changed:', {
@@ -267,34 +251,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
   }
 
   function addToCart(product: Product) {
-    setCartItems((prev) => {
-      const existingItem = prev.find((item) => item.id === product.id);
-      if (existingItem) {
-        return prev.map((item) =>
-          item.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        );
-      }
-      return [...prev, { ...product, quantity: 1 }];
-    });
-  }
-
-  function updateQuantity(productId: string, quantity: number) {
-    if (quantity < 1) return;
-    setCartItems((prev) =>
-      prev.map((item) =>
-        item.id === productId ? { ...item, quantity } : item
-      )
-    );
-  }
-
-  function removeItem(productId: string) {
-    setCartItems((prev) => prev.filter((item) => item.id !== productId));
-  }
-
-  function clearCart() {
-    setCartItems([]);
+    addToGlobalCart(product, 1);
   }
 
   async function sendOrder() {
@@ -515,14 +472,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
                     const value = e.target.value;
                     setSelectedCategory(value);
                     if (value) {
-                      const url = `/select-materials/${value}`;
-                      const name = 'material-selector';
-                      if (!selectorWindowRef.current || selectorWindowRef.current.closed) {
-                        selectorWindowRef.current = window.open(url, name, 'noopener,noreferrer') as Window | null;
-                      } else {
-                        selectorWindowRef.current.location.href = url;
-                        selectorWindowRef.current.focus();
-                      }
+                      navigate(`/select-materials/${value}`);
                     }
                   }}
                   className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent transition bg-white"
