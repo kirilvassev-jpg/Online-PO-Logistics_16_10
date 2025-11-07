@@ -80,6 +80,17 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
   }, []);
 
   useEffect(() => {
+    const handler = (e: MessageEvent) => {
+      if (e.data?.type === 'ADD_MATERIALS') {
+        const items = e.data.items as Product[];
+        items.forEach((p) => addToCart(p));
+      }
+    };
+    window.addEventListener('message', handler);
+    return () => window.removeEventListener('message', handler);
+  }, []);
+
+  useEffect(() => {
     console.log('📊 Filter state changed:', {
       suppliers: suppliers.length,
       manufacturers: manufacturers.length,
@@ -491,7 +502,13 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
                 </label>
                 <select
                   value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setSelectedCategory(value);
+                    if (value) {
+                      window.open(`/select-materials/${value}`, '_blank', 'noopener,noreferrer');
+                    }
+                  }}
                   className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent transition bg-white"
                 >
                   <option value="">Всички</option>

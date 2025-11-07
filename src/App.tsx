@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Login } from './pages/Login';
 import { SignUp } from './pages/SignUp';
@@ -6,6 +7,7 @@ import { Catalog } from './pages/Catalog';
 import { AdminProducts } from './pages/AdminProducts';
 import { OrdersArchive } from './pages/OrdersArchive';
 import AdminSMTPSettings from './pages/AdminSMTPSettings';
+import SelectMaterials from './pages/SelectMaterials';
 
 function AppContent() {
   const { user, loading } = useAuth();
@@ -55,7 +57,12 @@ function AppContent() {
 function App() {
   return (
     <AuthProvider>
-      <AppContent />
+      <BrowserRouter>
+        <Routes>
+          <Route path="/select-materials/:categoryId" element={<SelectMaterials />} />
+          <Route path="*" element={<AppContent />} />
+        </Routes>
+      </BrowserRouter>
     </AuthProvider>
   );
 }
