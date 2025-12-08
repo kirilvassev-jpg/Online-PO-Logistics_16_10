@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import { useAuth } from '../contexts/AuthContext';
-import { UserPlus } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+import { UserPlus, AlertCircle } from 'lucide-react';
 
 interface SignUpProps {
   onSwitchToLogin: () => void;
 }
+
+const ALLOWED_DOMAIN = 'raicommerce.bg';
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://wcsdjfsohqanxcppcvvk.supabase.co';
 
 export function SignUp({ onSwitchToLogin }: SignUpProps) {
   const [formData, setFormData] = useState({
@@ -17,18 +20,36 @@ export function SignUp({ onSwitchToLogin }: SignUpProps) {
   });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { signUp } = useAuth();
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     setFormData({
       ...formData,
       [e.target.name]: e.target.value,
     });
+
+    if (e.target.name === 'email') {
+      setError('');
+    }
+  }
+
+  function validateEmailDomain(email: string): boolean {
+    const domain = email.split('@')[1]?.toLowerCase();
+    return domain === ALLOWED_DOMAIN;
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
+
+    if (!formData.email.trim()) {
+      setError('Имейл адресът е задължителен');
+      return;
+    }
+
+    if (!validateEmailDomain(formData.email)) {
+      setError(`Регистрацията е разрешена само за имейли с домейн @${ALLOWED_DOMAIN}`);
+      return;
+    }
 
     if (formData.password !== formData.confirmPassword) {
       setError('Паролите не съвпадат');
@@ -42,19 +63,54 @@ export function SignUp({ onSwitchToLogin }: SignUpProps) {
 
     setLoading(true);
 
-    const { error } = await signUp(formData.email, formData.password, {
-      company_name: formData.companyName,
-      contact_name: formData.contactName,
-      phone: formData.phone,
-      email: formData.email,
-    });
+    try {
+      const apiUrl = `${SUPABASE_URL}/functions/v1/restricted-signup`;
 
-    if (error) {
-      setError(error.message === 'User already registered'
-        ? 'Потребител с този имейл вече съществува'
-        : 'Грешка при регистрация. Моля опитайте отново');
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: formData.email.trim().toLowerCase(),
+          password: formData.password,
+          metadata: {
+            company_name: formData.companyName,
+            contact_name: formData.contactName,
+            phone: formData.phone,
+          },
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        setError(result.error || 'Грешка при регистрация. Моля опитайте отново');
+        setLoading(false);
+        return;
+      }
+
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: formData.email.trim().toLowerCase(),
+        password: formData.password,
+      });
+
+      if (signInError) {
+        console.error('Auto sign-in error:', signInError);
+        setError('Регистрацията е успешна! Моля влезте с вашите данни.');
+        setLoading(false);
+        setTimeout(() => {
+          onSwitchToLogin();
+        }, 2000);
+        return;
+      }
+
+    } catch (error: any) {
+      console.error('Registration error:', error);
+      setError('Грешка при регистрация. Моля опитайте отново');
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }
 
   return (
@@ -146,8 +202,14 @@ export function SignUp({ onSwitchToLogin }: SignUpProps) {
                 onChange={handleChange}
                 required
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent transition"
-                placeholder="company@example.com"
+                placeholder={`user@${ALLOWED_DOMAIN}`}
               />
+              <div className="mt-2 flex items-start gap-2 text-sm text-blue-600 bg-blue-50 border border-blue-200 rounded-lg p-3">
+                <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                <p>
+                  Регистрацията е разрешена само за имейли с домейн <span className="font-semibold">@{ALLOWED_DOMAIN}</span>
+                </p>
+              </div>
             </div>
           </div>
 
