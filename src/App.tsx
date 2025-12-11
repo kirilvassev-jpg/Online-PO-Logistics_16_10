@@ -6,11 +6,12 @@ import { Catalog } from './pages/Catalog';
 import { AdminProducts } from './pages/AdminProducts';
 import { OrdersArchive } from './pages/OrdersArchive';
 import AdminSMTPSettings from './pages/AdminSMTPSettings';
+import AdminPassword from './pages/AdminPassword';
 
 function AppContent() {
   const { user, loading } = useAuth();
   const [showSignUp, setShowSignUp] = useState(false);
-  const [currentPage, setCurrentPage] = useState<'catalog' | 'admin' | 'orders' | 'smtp'>('catalog');
+  const [currentPage, setCurrentPage] = useState<'catalog' | 'admin' | 'orders' | 'smtp' | 'password'>('catalog');
 
   if (loading) {
     return (
@@ -37,6 +38,7 @@ function AppContent() {
         onNavigateToAdmin={() => setCurrentPage('admin')}
         onNavigateToOrders={() => setCurrentPage('orders')}
         onNavigateToSMTP={() => setCurrentPage('smtp')}
+        onNavigateToPassword={() => setCurrentPage('password')}
       />
     );
   }
@@ -47,6 +49,10 @@ function AppContent() {
 
   if (currentPage === 'smtp') {
     return <AdminSMTPSettings />;
+  }
+
+  if (currentPage === 'password') {
+    return <AdminPassword onNavigateToCatalog={() => setCurrentPage('catalog')} />;
   }
 
   return <OrdersArchive onNavigateToCatalog={() => setCurrentPage('catalog')} />;

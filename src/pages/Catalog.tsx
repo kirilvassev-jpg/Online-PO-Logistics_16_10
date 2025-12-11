@@ -31,12 +31,13 @@ interface CatalogProps {
   onNavigateToAdmin: () => void;
   onNavigateToOrders: () => void;
   onNavigateToSMTP?: () => void;
+  onNavigateToPassword?: () => void;
 }
 
 const ADMIN_EMAIL = 'k.vassev@raicommerce.bg';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://wcsdjfsohqanxcppcvvk.supabase.co';
 
-export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMTP }: CatalogProps) {
+export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMTP, onNavigateToPassword }: CatalogProps) {
   const { user, profile, signOut } = useAuth();
 
   // CRITICAL: Filter state initialized as EMPTY arrays []
@@ -435,6 +436,16 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
                     >
                       <Settings className="w-5 h-5" />
                       SMTP
+                    </button>
+                  )}
+                  {onNavigateToPassword && (
+                    <button
+                      onClick={onNavigateToPassword}
+                      className="bg-white/10 text-white px-4 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-2"
+                      title="Промяна на парола"
+                    >
+                      <Settings className="w-5 h-5" />
+                      Парола
                     </button>
                   )}
                 </>
