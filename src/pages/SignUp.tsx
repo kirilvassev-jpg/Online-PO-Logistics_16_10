@@ -19,6 +19,7 @@ export function SignUp({ onSwitchToLogin }: SignUpProps) {
     phone: '',
   });
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -40,6 +41,7 @@ export function SignUp({ onSwitchToLogin }: SignUpProps) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
+    setSuccess('');
 
     if (!formData.email.trim()) {
       setError('Имейл адресът е задължителен');
@@ -90,6 +92,10 @@ export function SignUp({ onSwitchToLogin }: SignUpProps) {
         return;
       }
 
+      setSuccess('Регистрацията е успешна! Влизане...');
+
+      await new Promise(resolve => setTimeout(resolve, 1500));
+
       const { error: signInError } = await supabase.auth.signInWithPassword({
         email: formData.email.trim().toLowerCase(),
         password: formData.password,
@@ -97,6 +103,7 @@ export function SignUp({ onSwitchToLogin }: SignUpProps) {
 
       if (signInError) {
         console.error('Auto sign-in error:', signInError);
+        setSuccess('');
         setError('Регистрацията е успешна! Моля влезте с вашите данни.');
         setLoading(false);
         setTimeout(() => {
@@ -108,7 +115,6 @@ export function SignUp({ onSwitchToLogin }: SignUpProps) {
     } catch (error: any) {
       console.error('Registration error:', error);
       setError('Грешка при регистрация. Моля опитайте отново');
-    } finally {
       setLoading(false);
     }
   }
@@ -135,6 +141,12 @@ export function SignUp({ onSwitchToLogin }: SignUpProps) {
         {error && (
           <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6">
             {error}
+          </div>
+        )}
+
+        {success && (
+          <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg mb-6">
+            {success}
           </div>
         )}
 
