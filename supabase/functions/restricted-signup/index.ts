@@ -106,7 +106,7 @@ Deno.serve(async (req: Request) => {
     const { data, error } = await adminClient.auth.admin.createUser({
       email,
       password,
-      email_confirm: false,
+      email_confirm: true,
       user_metadata: {
         org: 'RAI Commerce',
         full_name: metadata.contact_name || '',
