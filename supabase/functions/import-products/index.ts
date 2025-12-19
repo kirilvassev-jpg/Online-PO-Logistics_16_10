@@ -1,5 +1,5 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import * as XLSX from 'npm:xlsx@0.18.5';
+import ExcelJS from 'npm:exceljs@4';
 
 const ADMIN_EMAIL = 'k.vassev@raicommerce.bg';
 const BATCH_SIZE = 500;
@@ -146,11 +146,13 @@ Deno.serve(async (req: Request) => {
     console.log('📄 File received:', file.name, '| Size:', file.size, 'bytes');
 
     console.log('📖 Reading Excel file...');
-    let workbook;
+    let workbook: ExcelJS.Workbook;
+    let rows: any[] = [];
     try {
       const arrayBuffer = await file.arrayBuffer();
       console.log('Array buffer size:', arrayBuffer.byteLength, 'bytes');
-      workbook = XLSX.read(arrayBuffer, { type: 'array', cellDates: true });
+      workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(arrayBuffer);
     } catch (xlsxError) {
       return new Response(
         JSON.stringify({
@@ -164,8 +166,35 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-    const rows = XLSX.utils.sheet_to_json(firstSheet) as any[];
+    const worksheet = workbook.worksheets[0];
+
+    if (!worksheet) {
+      return new Response(
+        JSON.stringify({ error: 'Excel файлът не съдържа sheet-ове' }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    let headers: string[] = [];
+    worksheet.eachRow((row, rowNumber) => {
+      if (rowNumber === 1) {
+        headers = row.values as string[];
+        headers.shift();
+      } else {
+        const rowData: any = {};
+        (row.values as any[]).forEach((value, index) => {
+          if (index > 0 && headers[index - 1]) {
+            rowData[headers[index - 1]] = value;
+          }
+        });
+        if (Object.keys(rowData).length > 0) {
+          rows.push(rowData);
+        }
+      }
+    });
 
     console.log('📝 Total rows in Excel:', rows.length);
 
