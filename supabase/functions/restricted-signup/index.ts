@@ -106,7 +106,7 @@ Deno.serve(async (req: Request) => {
     const { data, error } = await adminClient.auth.admin.createUser({
       email,
       password,
-      email_confirm: true,
+      email_confirm: false,
       user_metadata: {
         org: 'RAI Commerce',
         full_name: metadata.contact_name || '',
@@ -133,38 +133,22 @@ Deno.serve(async (req: Request) => {
 
     console.log('✅ User created successfully:', data.user?.id);
 
-    if (data.user) {
-      if (!data.user.email_confirmed_at) {
-        console.log('📧 Confirming email...');
-        const { error: confirmError } = await adminClient.auth.admin.updateUserById(
-          data.user.id,
-          { email_confirm: true }
-        );
+    if (data.user && metadata.company_name) {
+      console.log('📝 Updating profile with company information...');
 
-        if (confirmError) {
-          console.error('⚠️ Email confirmation failed:', confirmError.message);
-        } else {
-          console.log('✅ Email confirmed successfully');
-        }
-      }
+      const { error: profileError } = await adminClient
+        .from('profiles')
+        .update({
+          company_name: metadata.company_name,
+          contact_name: metadata.contact_name || '',
+          phone: metadata.phone || '',
+        })
+        .eq('id', data.user.id);
 
-      if (metadata.company_name) {
-        console.log('📝 Updating profile with company information...');
-
-        const { error: profileError } = await adminClient
-          .from('profiles')
-          .update({
-            company_name: metadata.company_name,
-            contact_name: metadata.contact_name || '',
-            phone: metadata.phone || '',
-          })
-          .eq('id', data.user.id);
-
-        if (profileError) {
-          console.error('⚠️ Profile update failed:', profileError.message);
-        } else {
-          console.log('✅ Profile updated successfully');
-        }
+      if (profileError) {
+        console.error('⚠️ Profile update failed:', profileError.message);
+      } else {
+        console.log('✅ Profile updated successfully');
       }
     }
 
