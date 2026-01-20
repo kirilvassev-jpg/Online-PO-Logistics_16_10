@@ -54,6 +54,7 @@ const session = data?.session;
       }
 
       setSuccess('Паролата е променена успешно! Пренасочване...');
+      localStorage.removeItem('pw_recovery');
 
       setTimeout(() => {
         window.location.href = '/';
@@ -98,7 +99,10 @@ const session = data?.session;
           </p>
 
           <button
-            onClick={() => window.location.href = '/'}
+            onClick={() => {
+              localStorage.removeItem('pw_recovery');
+              window.location.href = '/';
+            }}
             className="w-full bg-accent text-white py-3 px-4 rounded-lg font-semibold hover:bg-accent-dark transition transform hover:scale-[1.02] active:scale-[0.98] shadow-md"
           >
             Обратно към вход

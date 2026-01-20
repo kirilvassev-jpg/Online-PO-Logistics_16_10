@@ -17,33 +17,20 @@ function AppContent() {
   const [isRecoveryMode, setIsRecoveryMode] = useState(false);
 
   useEffect(() => {
-    const handleRecovery = async () => {
-      const search = window.location.search || '';
-      const hash = window.location.hash || '';
-      const path = window.location.pathname || '';
-
-      const explicitReset =
-        hash.startsWith('#reset-password') || path === '/reset-password';
-
-      const hasTokens =
-        hash.includes('access_token=') && hash.includes('refresh_token=');
-
-      if (explicitReset || hasTokens) {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
         setIsRecoveryMode(true);
-        return;
+        localStorage.setItem('pw_recovery', '1');
       }
+    });
 
-      if (search.includes('code=')) {
-        const { error } = await supabase.auth.exchangeCodeForSession(
-          window.location.href
-        );
-        if (!error) {
-          setIsRecoveryMode(true);
-        }
-      }
+    if (localStorage.getItem('pw_recovery') === '1') {
+      setIsRecoveryMode(true);
+    }
+
+    return () => {
+      data.subscription.unsubscribe();
     };
-
-    handleRecovery();
   }, []);
 
   if (isRecoveryMode) {
