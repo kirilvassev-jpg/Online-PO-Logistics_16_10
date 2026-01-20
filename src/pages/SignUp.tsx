@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { useAuth } from '../contexts/AuthContext';
 import { UserPlus, AlertCircle } from 'lucide-react';
 
 interface SignUpProps {
@@ -7,9 +7,9 @@ interface SignUpProps {
 }
 
 const ALLOWED_DOMAIN = 'raicommerce.bg';
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://wcsdjfsohqanxcppcvvk.supabase.co';
 
 export function SignUp({ onSwitchToLogin }: SignUpProps) {
+  const { signUp } = useAuth();
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -66,51 +66,30 @@ export function SignUp({ onSwitchToLogin }: SignUpProps) {
     setLoading(true);
 
     try {
-      const apiUrl = `${SUPABASE_URL}/functions/v1/restricted-signup`;
-
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: formData.email.trim().toLowerCase(),
-          password: formData.password,
-          metadata: {
-            company_name: formData.companyName,
-            contact_name: formData.contactName,
-            phone: formData.phone,
-          },
-        }),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        setError(result.error || 'Грешка при регистрация. Моля опитайте отново');
-        setLoading(false);
-        return;
-      }
-
-      setSuccess('Регистрацията е успешна! Влизане...');
-
-      await new Promise(resolve => setTimeout(resolve, 1500));
-
-      const { error: signInError } = await supabase.auth.signInWithPassword({
+      const profileData = {
+        company_name: formData.companyName,
+        contact_name: formData.contactName,
+        phone: formData.phone,
         email: formData.email.trim().toLowerCase(),
-        password: formData.password,
-      });
+      };
 
-      if (signInError) {
-        console.error('Auto sign-in error:', signInError);
-        setSuccess('');
-        setError('Регистрацията е успешна! Моля влезте с вашите данни.');
+      const { error: signUpError } = await signUp(
+        formData.email.trim().toLowerCase(),
+        formData.password,
+        profileData
+      );
+
+      if (signUpError) {
+        setError(signUpError.message || 'Грешка при регистрация. Моля опитайте отново');
         setLoading(false);
-        setTimeout(() => {
-          onSwitchToLogin();
-        }, 2000);
         return;
       }
+
+      setSuccess('Регистрацията е успешна! Ако е необходимо, проверете имейла си за потвърждение. Пренасочване към вход...');
+
+      setTimeout(() => {
+        onSwitchToLogin();
+      }, 2000);
 
     } catch (error: any) {
       console.error('Registration error:', error);

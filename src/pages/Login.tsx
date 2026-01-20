@@ -21,7 +21,15 @@ export function Login({ onSwitchToSignUp }: LoginProps) {
     const { error } = await signIn(email, password);
 
     if (error) {
-      setError('Грешен имейл или парола');
+      const errorMessage = error.message.toLowerCase();
+
+      if (errorMessage.includes('email not confirmed')) {
+        setError('Имейлът не е потвърден. Проверете пощата си за линк за потвърждение.');
+      } else if (errorMessage.includes('invalid login credentials')) {
+        setError('Грешен имейл или парола');
+      } else {
+        setError(error.message || 'Грешка при вход');
+      }
     }
     setLoading(false);
   }
