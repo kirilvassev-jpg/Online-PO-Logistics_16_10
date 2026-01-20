@@ -13,6 +13,8 @@ if (!supabaseAnonKey) {
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
+export const SUPABASE_URL = supabaseUrl;
+export const SUPABASE_KEY_PREFIX = (supabaseAnonKey || '').slice(0, 18);
 
 export type Profile = {
   id: string;
