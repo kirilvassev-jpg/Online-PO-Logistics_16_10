@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
-import { supabase } from './lib/supabase';
 import { Login } from './pages/Login';
 import { SignUp } from './pages/SignUp';
 import { ResetPassword } from './pages/ResetPassword';
@@ -14,24 +13,12 @@ function AppContent() {
   const { user, loading } = useAuth();
   const [showSignUp, setShowSignUp] = useState(false);
   const [currentPage, setCurrentPage] = useState<'catalog' | 'admin' | 'orders' | 'smtp' | 'password'>('catalog');
-  const [isRecoveryMode, setIsRecoveryMode] = useState(false);
 
-  useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'PASSWORD_RECOVERY') {
-        setIsRecoveryMode(true);
-        localStorage.setItem('pw_recovery', '1');
-      }
-    });
-
-    if (localStorage.getItem('pw_recovery') === '1') {
-      setIsRecoveryMode(true);
-    }
-
-    return () => {
-      data.subscription.unsubscribe();
-    };
-  }, []);
+  const hash = window.location.hash || '';
+  const isRecoveryMode =
+    hash.includes('type=recovery') ||
+    (hash.includes('access_token=') && hash.includes('refresh_token=')) ||
+    hash.includes('recovery_token=');
 
   if (isRecoveryMode) {
     return <ResetPassword />;
