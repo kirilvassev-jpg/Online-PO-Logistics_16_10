@@ -1,13 +1,18 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://wcsdjfsohqanxcppcvvk.supabase.co';
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Indjc2RqZnNvaHFhbnhjcHBjdnZrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk0NDc3MDYsImV4cCI6MjA3NTAyMzcwNn0.PUZUlsQ13z3Jov_eRqeu1w7xoDseQ1fxVzNYcsjmaPo';
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-if (!supabaseUrl || !supabaseAnonKey) {
-  throw new Error('Missing Supabase environment variables');
+if (!supabaseUrl) {
+  throw new Error('VITE_SUPABASE_URL is not defined');
+}
+
+if (!supabaseAnonKey) {
+  throw new Error('VITE_SUPABASE_ANON_KEY is not defined');
 }
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+
 
 export type Profile = {
   id: string;
