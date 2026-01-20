@@ -16,7 +16,8 @@ export function ResetPassword() {
 
   async function checkRecoverySession() {
     try {
-      const { data: { session } } = await supabase.auth.getSession();
+      const { data, error } = await supabase.auth.getSession();
+const session = data?.session;
       setHasSession(!!session);
     } catch (error) {
       console.error('Error checking session:', error);
