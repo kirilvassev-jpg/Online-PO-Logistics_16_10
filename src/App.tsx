@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { supabase } from './lib/supabase';
 import { Login } from './pages/Login';
 import { SignUp } from './pages/SignUp';
 import { ResetPassword } from './pages/ResetPassword';
@@ -16,19 +17,33 @@ function AppContent() {
   const [isRecoveryMode, setIsRecoveryMode] = useState(false);
 
   useEffect(() => {
-    const checkRecovery = () => {
+    const handleRecovery = async () => {
+      const search = window.location.search || '';
       const hash = window.location.hash || '';
-      const isRecovery =
-        hash.includes('type=recovery') ||
-        (hash.includes('access_token=') && hash.includes('refresh_token=')) ||
-        hash.includes('recovery_token=');
+      const path = window.location.pathname || '';
 
-      setIsRecoveryMode(isRecovery);
+      const explicitReset =
+        hash.startsWith('#reset-password') || path === '/reset-password';
+
+      const hasTokens =
+        hash.includes('access_token=') && hash.includes('refresh_token=');
+
+      if (explicitReset || hasTokens) {
+        setIsRecoveryMode(true);
+        return;
+      }
+
+      if (search.includes('code=')) {
+        const { error } = await supabase.auth.exchangeCodeForSession(
+          window.location.href
+        );
+        if (!error) {
+          setIsRecoveryMode(true);
+        }
+      }
     };
 
-    checkRecovery();
-    window.addEventListener('hashchange', checkRecovery);
-    return () => window.removeEventListener('hashchange', checkRecovery);
+    handleRecovery();
   }, []);
 
   if (isRecoveryMode) {
