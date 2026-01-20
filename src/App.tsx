@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Login } from './pages/Login';
 import { SignUp } from './pages/SignUp';
+import { ResetPassword } from './pages/ResetPassword';
 import { Catalog } from './pages/Catalog';
 import { AdminProducts } from './pages/AdminProducts';
 import { OrdersArchive } from './pages/OrdersArchive';
@@ -12,6 +13,18 @@ function AppContent() {
   const { user, loading } = useAuth();
   const [showSignUp, setShowSignUp] = useState(false);
   const [currentPage, setCurrentPage] = useState<'catalog' | 'admin' | 'orders' | 'smtp' | 'password'>('catalog');
+  const [isRecoveryMode, setIsRecoveryMode] = useState(false);
+
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash && hash.includes('type=recovery') && (hash.includes('access_token') || hash.includes('recovery_token'))) {
+      setIsRecoveryMode(true);
+    }
+  }, []);
+
+  if (isRecoveryMode) {
+    return <ResetPassword />;
+  }
 
   if (loading) {
     return (
