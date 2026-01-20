@@ -16,24 +16,19 @@ function AppContent() {
   const [isRecoveryMode, setIsRecoveryMode] = useState(false);
 
   useEffect(() => {
-  const checkRecovery = () => {
-    const hash = window.location.hash || '';
-    const isRecovery =
-      hash.includes('type=recovery') ||
-      (hash.includes('access_token=') && hash.includes('refresh_token=')) ||
-      hash.includes('recovery_token=');
+    const checkRecovery = () => {
+      const hash = window.location.hash || '';
+      const isRecovery =
+        hash.includes('type=recovery') ||
+        (hash.includes('access_token=') && hash.includes('refresh_token=')) ||
+        hash.includes('recovery_token=');
 
-    setIsRecoveryMode(isRecovery);
-  };
+      setIsRecoveryMode(isRecovery);
+    };
 
-  checkRecovery(); // run once on load
-
-  // also react if hash changes (some flows update it after initial load)
-  window.addEventListener('hashchange', checkRecovery);
-  return () => window.removeEventListener('hashchange', checkRecovery);
-}, []);
-
-    }
+    checkRecovery();
+    window.addEventListener('hashchange', checkRecovery);
+    return () => window.removeEventListener('hashchange', checkRecovery);
   }, []);
 
   if (isRecoveryMode) {
