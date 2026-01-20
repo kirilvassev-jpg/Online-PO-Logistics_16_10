@@ -1,8 +1,9 @@
+import { supabase } from '../lib/supabase';
+
 import { useState } from 'react';
 import { Eye, EyeOff, Lock, AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://wcsdjfsohqanxcppcvvk.supabase.co';
-const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 interface AdminPasswordProps {
   onNavigateToCatalog: () => void;
