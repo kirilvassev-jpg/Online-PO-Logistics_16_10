@@ -450,6 +450,8 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
                     </button>
                   )}{onNavigateToUsers && (
   <button
+    {onNavigateToUsers && (
+  <button
     onClick={onNavigateToUsers}
     className="bg-white/10 text-white px-4 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-2"
     title="Потребители"
@@ -457,6 +459,8 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
     👥
     Потребители
   </button>
+)}
+
 )}
 
                 </>
