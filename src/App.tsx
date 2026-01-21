@@ -8,6 +8,7 @@ import { AdminProducts } from './pages/AdminProducts';
 import { OrdersArchive } from './pages/OrdersArchive';
 import AdminSMTPSettings from './pages/AdminSMTPSettings';
 import AdminPassword from './pages/AdminPassword';
+import { AdminUsers } from './pages/AdminUsers';
 
 function AppContent() {
   const { user, loading } = useAuth();
