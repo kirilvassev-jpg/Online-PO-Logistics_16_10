@@ -1,9 +1,6 @@
 import { supabase } from '../lib/supabase';
-
 import { useState } from 'react';
 import { Eye, EyeOff, Lock, AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react';
-
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://wcsdjfsohqanxcppcvvk.supabase.co';
 
 interface AdminPasswordProps {
   onNavigateToCatalog: () => void;
@@ -39,24 +36,12 @@ export default function AdminPassword({ onNavigateToCatalog }: AdminPasswordProp
     try {
       setLoading(true);
 
-      const response = await fetch(
-        `${SUPABASE_URL}/functions/v1/reset-admin-password`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${ANON_KEY}`,
-          },
-          body: JSON.stringify({
-            new_password: newPassword,
-          }),
-        }
-      );
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword
+      });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Грешка при промяна на парола');
+      if (error) {
+        throw error;
       }
 
       setMessage({ type: 'success', text: 'Админ паролата е променена успешно!' });

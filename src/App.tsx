@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Login } from './pages/Login';
 import { SignUp } from './pages/SignUp';
@@ -13,12 +13,21 @@ function AppContent() {
   const { user, loading } = useAuth();
   const [showSignUp, setShowSignUp] = useState(false);
   const [currentPage, setCurrentPage] = useState<'catalog' | 'admin' | 'orders' | 'smtp' | 'password'>('catalog');
+  const [currentHash, setCurrentHash] = useState(window.location.hash || '');
 
-  const hash = window.location.hash || '';
+  useEffect(() => {
+    const handleHashChange = () => {
+      setCurrentHash(window.location.hash || '');
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
   const isRecoveryMode =
-    hash.includes('type=recovery') ||
-    hash.includes('access_token=') ||
-    hash.includes('refresh_token=');
+    currentHash.startsWith('#/reset-password') ||
+    currentHash.includes('type=recovery') ||
+    currentHash.includes('access_token=');
 
   if (isRecoveryMode) {
     return <ResetPassword />;
