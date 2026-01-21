@@ -51,7 +51,7 @@ export function Login({ onSwitchToSignUp }: LoginProps) {
 
     const { error } = await supabase.auth.resetPasswordForEmail(
       email.trim().toLowerCase(),
-      { redirectTo: window.location.origin }
+      { redirectTo: `${window.location.origin}/#type=recovery` }
     );
 
     setLoading(false);

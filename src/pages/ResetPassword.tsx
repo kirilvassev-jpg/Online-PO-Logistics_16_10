@@ -11,45 +11,47 @@ export function ResetPassword() {
   const [hasSession, setHasSession] = useState<boolean | null>(null);
 
   useEffect(() => {
-    if (window.location.hash.includes('access_token=')) {
-      window.history.replaceState({}, document.title, window.location.pathname + '#');
-    }
     checkRecoverySession();
   }, []);
 
   async function checkRecoverySession() {
-  try {
-    // 1) Ако Supabase е върнал токени в hash-а, извади ги
-    const hash = window.location.hash || '';
-    const params = new URLSearchParams(hash.replace(/^#/, '')); // маха първото '#'
+    try {
+      const hash = window.location.hash || '';
+      const params = new URLSearchParams(hash.replace(/^#/, ''));
 
-    const access_token = params.get('access_token');
-    const refresh_token = params.get('refresh_token');
-    const type = params.get('type');
+      const access_token = params.get('access_token');
+      const refresh_token = params.get('refresh_token');
+      const type = params.get('type');
 
-    // 2) Ако това е recovery линк и имаме токени – сетни сесията ръчно
-    if (type === 'recovery' && access_token && refresh_token) {
-      await supabase.auth.setSession({ access_token, refresh_token });
+      if ((type === 'recovery' || access_token) && access_token && refresh_token) {
+        const { error: sessionError } = await supabase.auth.setSession({
+          access_token,
+          refresh_token
+        });
 
-      // по желание: изчисти hash-а, за да не стои токена в URL
-      window.history.replaceState({}, document.title, window.location.pathname + window.location.search + '#/reset-password');
-    }
+        if (sessionError) {
+          console.error('setSession error:', sessionError);
+          setHasSession(false);
+          return;
+        }
 
-    // 3) Вземи сесията след setSession / или ако вече е имало сесия
-    const { data, error } = await supabase.auth.getSession();
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
 
-    if (error) {
-      console.error('getSession error:', error);
+      const { data, error } = await supabase.auth.getSession();
+
+      if (error) {
+        console.error('getSession error:', error);
+        setHasSession(false);
+        return;
+      }
+
+      setHasSession(!!data.session);
+    } catch (error) {
+      console.error('Error checking recovery session:', error);
       setHasSession(false);
-      return;
     }
-
-    setHasSession(!!data.session);
-  } catch (error) {
-    console.error('Error checking recovery session:', error);
-    setHasSession(false);
   }
-}
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -80,6 +82,8 @@ export function ResetPassword() {
       }
 
       setSuccess('Паролата е променена успешно! Пренасочване...');
+
+      await supabase.auth.signOut();
 
       setTimeout(() => {
         window.location.href = '/';
