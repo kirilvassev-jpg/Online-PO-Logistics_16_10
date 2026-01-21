@@ -38,7 +38,7 @@ interface CatalogProps {
 const ADMIN_EMAIL = 'k.vassev@raicommerce.bg';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://wcsdjfsohqanxcppcvvk.supabase.co';
 
-export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMTP, onNavigateToPassword }: CatalogProps) {
+export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMTP, onNavigateToPassword, onNavigateToUsers }: CatalogProps) {
   const { user, profile, signOut } = useAuth();
 
   // CRITICAL: Filter state initialized as EMPTY arrays []
@@ -447,18 +447,20 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
                     >
                       <Settings className="w-5 h-5" />
                       Парола
-                    
-   {onNavigateToUsers && (
-  <button
-    onClick={onNavigateToUsers}
-    className="bg-white/10 text-white px-4 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-2"
-    title="Потребители"
-  >
-    👥
-    Потребители
-  </button>
-)}
-
+                    </button>
+                  )}
+                  {onNavigateToUsers && (
+                    <button
+                      onClick={onNavigateToUsers}
+                      className="bg-white/10 text-white px-4 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-2"
+                      title="Потребители"
+                    >
+                      <User className="w-5 h-5" />
+                      Потребители
+                    </button>
+                  )}
+                </>
+              )}
               <button
                 onClick={() => setIsCartOpen(true)}
                 className="relative bg-accent text-white px-5 py-3 rounded-lg font-semibold hover:bg-accent-dark transition flex items-center gap-2 shadow-md transform hover:scale-105 active:scale-95"

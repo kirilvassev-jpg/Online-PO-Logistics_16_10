@@ -63,6 +63,7 @@ function AppContent() {
         onNavigateToOrders={() => setCurrentPage('orders')}
         onNavigateToSMTP={() => setCurrentPage('smtp')}
         onNavigateToPassword={() => setCurrentPage('password')}
+        onNavigateToUsers={() => setCurrentPage('users')}
       />
     );
   }
