@@ -67,26 +67,32 @@ function AppContent() {
     );
   }
 
-  if (currentPage === 'admin') {
-    return <AdminProducts onNavigateToCatalog={() => setCurrentPage('catalog')} />;
-  }
+ if (currentPage === 'admin') {
+  return <AdminProducts onNavigateToCatalog={() => setCurrentPage('catalog')} />;
+}
 
-  if (currentPage === 'smtp') {
-    return <AdminSMTPSettings />;
-  }
+if (currentPage === 'smtp') {
+  return <AdminSMTPSettings />;
+}
 
-  if (currentPage === 'password') {
-    return <AdminPassword onNavigateToCatalog={() => setCurrentPage('catalog')} />;
-  }
+if (currentPage === 'password') {
+  return <AdminPassword onNavigateToCatalog={() => setCurrentPage('catalog')} />;
+}
+
 if (currentPage === 'users') {
   return <AdminUsers onNavigateBack={() => setCurrentPage('catalog')} />;
 }
 
+if (currentPage === 'orders') {
   return <OrdersArchive onNavigateToCatalog={() => setCurrentPage('catalog')} />;
 }
- {
-  return <AdminUsers onNavigateBack={() => setCurrentPage('catalog')} />;
+
+// fallback (ако нещо е грешно)
+return <Catalog onNavigateToAdmin={() => setCurrentPage('admin')} /* ... */ />;
+
 }
+
+
 
 function App() {
   return (
