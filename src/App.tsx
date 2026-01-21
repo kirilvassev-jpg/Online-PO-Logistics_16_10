@@ -13,7 +13,10 @@ import { AdminUsers } from './pages/AdminUsers';
 function AppContent() {
   const { user, loading } = useAuth();
   const [showSignUp, setShowSignUp] = useState(false);
-  const [currentPage, setCurrentPage] = useState<'catalog' | 'admin' | 'orders' | 'smtp' | 'password'>('catalog');
+  const [currentPage, setCurrentPage] = useState<
+  'catalog' | 'admin' | 'orders' | 'smtp' | 'password' | 'users'
+>('catalog');
+
   const [currentHash, setCurrentHash] = useState(window.location.hash || '');
 
   useEffect(() => {
