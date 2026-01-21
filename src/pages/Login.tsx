@@ -85,12 +85,7 @@ export function Login({ onSwitchToSignUp }: LoginProps) {
           }
         </p>
 
-        <div className="bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 mb-4 text-xs text-gray-500 font-mono">
-          <div>Supabase URL: {SUPABASE_URL}</div>
-          <div>Key prefix: {SUPABASE_KEY_PREFIX}...</div>
-        </div>
-
-        {error && (
+                {error && (
           <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-6">
             {error}
           </div>
