@@ -32,12 +32,7 @@ interface CatalogProps {
   onNavigateToOrders: () => void;
   onNavigateToSMTP?: () => void;
   onNavigateToPassword?: () => void;
-interface CatalogProps {
-  onNavigateToAdmin: () => void;
-  onNavigateToOrders: () => void;
-  onNavigateToSMTP?: () => void;
-  onNavigateToPassword?: () => void;
-  onNavigateToUsers: () => void; // ✅ НОВО
+  onNavigateToUsers: () => void;
 }
 
 const ADMIN_EMAIL = 'k.vassev@raicommerce.bg';
