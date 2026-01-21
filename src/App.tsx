@@ -78,10 +78,13 @@ function AppContent() {
   if (currentPage === 'password') {
     return <AdminPassword onNavigateToCatalog={() => setCurrentPage('catalog')} />;
   }
+if (currentPage === 'users') {
+  return <AdminUsers onNavigateBack={() => setCurrentPage('catalog')} />;
+}
 
   return <OrdersArchive onNavigateToCatalog={() => setCurrentPage('catalog')} />;
 }
-if (currentPage === 'users') {
+ {
   return <AdminUsers onNavigateBack={() => setCurrentPage('catalog')} />;
 }
 
