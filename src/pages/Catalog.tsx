@@ -449,8 +449,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
                       Парола
                     
                     {onNavigateToUsers && (
-  <button
-    onClick={onNavigateToUsers}
+   onClick={onNavigateToUsers}
     className="bg-white/10 text-white px-4 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-2"
     title="Потребители"
   >
