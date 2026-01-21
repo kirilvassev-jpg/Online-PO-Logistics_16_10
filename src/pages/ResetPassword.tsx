@@ -16,14 +16,18 @@ export function ResetPassword() {
 
   async function checkRecoverySession() {
     try {
-      const hash = window.location.hash || '';
-      const params = new URLSearchParams(hash.replace(/^#/, ''));
+      let hash = window.location.hash || '';
+
+      hash = hash.replace(/^#type=recovery#/, '#');
+      hash = hash.replace(/^#/, '');
+
+      const params = new URLSearchParams(hash);
 
       const access_token = params.get('access_token');
       const refresh_token = params.get('refresh_token');
       const type = params.get('type');
 
-      if ((type === 'recovery' || access_token) && access_token && refresh_token) {
+      if (type === 'recovery' && access_token && refresh_token) {
         const { error: sessionError } = await supabase.auth.setSession({
           access_token,
           refresh_token
@@ -35,7 +39,7 @@ export function ResetPassword() {
           return;
         }
 
-        window.history.replaceState({}, document.title, window.location.pathname);
+        window.history.replaceState({}, document.title, window.location.pathname + '#/reset-password');
       }
 
       const { data, error } = await supabase.auth.getSession();
