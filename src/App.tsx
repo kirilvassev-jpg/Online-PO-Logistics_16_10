@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { supabase } from './lib/supabase';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Login } from './pages/Login';
@@ -11,59 +12,50 @@ import AdminPassword from './pages/AdminPassword';
 
 function AppContent() {
   const { user, loading } = useAuth();
-    const [isRecoveryMode, setIsRecoveryMode] = useState(false);
-useEffect(() => {
-  const checkRecovery = () => {
-    const hash = window.location.hash || '';
-    const search = window.location.search || '';
-
-    const isRecovery =
-      hash.includes('type=recovery') ||
-      search.includes('type=recovery') ||
-      hash.includes('access_token=');
-
-    if (isRecovery) {
-      setIsRecoveryMode(true);
-      localStorage.setItem('pw_recovery', '1');
-    }
-  };
-
-  checkRecovery();
-
-  const { data } = supabase.auth.onAuthStateChange((event) => {
-    if (event === 'PASSWORD_RECOVERY') {
-      setIsRecoveryMode(true);
-      localStorage.setItem('pw_recovery', '1');
-    }
-  });
-
-  if (localStorage.getItem('pw_recovery') === '1') {
-    setIsRecoveryMode(true);
-  }
-
-  window.addEventListener('hashchange', checkRecovery);
-
-  return () => {
-    data.subscription.unsubscribe();
-    window.removeEventListener('hashchange', checkRecovery);
-  };
-}, []);
-
+  const [isRecoveryMode, setIsRecoveryMode] = useState(false);
   const [showSignUp, setShowSignUp] = useState(false);
   const [currentPage, setCurrentPage] = useState<'catalog' | 'admin' | 'orders' | 'smtp' | 'password'>('catalog');
 
-  const hash = window.location.hash || '';
-  const isRecoveryMode =
-    hash.includes('type=recovery') ||
-    (hash.includes('access_token=') && hash.includes('refresh_token=')) ||
-    hash.includes('recovery_token=');
+  useEffect(() => {
+    const checkRecovery = () => {
+      const hash = window.location.hash || '';
+      const search = window.location.search || '';
+
+      const isRecovery =
+        hash.includes('type=recovery') ||
+        search.includes('type=recovery') ||
+        hash.includes('access_token=');
+
+      if (isRecovery) {
+        setIsRecoveryMode(true);
+        localStorage.setItem('pw_recovery', '1');
+      }
+    };
+
+    checkRecovery();
+
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsRecoveryMode(true);
+        localStorage.setItem('pw_recovery', '1');
+      }
+    });
+
+    if (localStorage.getItem('pw_recovery') === '1') {
+      setIsRecoveryMode(true);
+    }
+
+    window.addEventListener('hashchange', checkRecovery);
+
+    return () => {
+      data.subscription.unsubscribe();
+      window.removeEventListener('hashchange', checkRecovery);
+    };
+  }, []);
 
   if (isRecoveryMode) {
     return <ResetPassword />;
   }
-if (isRecoveryMode) {
-  return <ResetPassword />;
-}
 
   if (loading) {
     return (
