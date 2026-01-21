@@ -448,7 +448,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
                       <Settings className="w-5 h-5" />
                       Парола
                     
-                      {onNavigateToUsers && (
+                    {onNavigateToUsers && (
   <button
     onClick={onNavigateToUsers}
     className="bg-white/10 text-white px-4 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-2"
@@ -458,11 +458,6 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
     Потребители
   </button>
 )}
-
-)}
-
-                </>
-              )}
 
               <button
                 onClick={() => setIsCartOpen(true)}
