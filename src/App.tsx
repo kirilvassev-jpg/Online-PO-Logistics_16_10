@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Login } from './pages/Login';
-import { SignUp } from './pages/SignUp';
 import { ResetPassword } from './pages/ResetPassword';
 import { Catalog } from './pages/Catalog';
 import { AdminProducts } from './pages/AdminProducts';
@@ -12,7 +11,6 @@ import { AdminUsers } from './pages/AdminUsers';
 
 function AppContent() {
   const { user, loading } = useAuth();
-  const [showSignUp, setShowSignUp] = useState(false);
   const [currentPage, setCurrentPage] = useState<
   'catalog' | 'admin' | 'orders' | 'smtp' | 'password' | 'users'
 >('catalog');
@@ -49,11 +47,7 @@ function AppContent() {
   }
 
   if (!user) {
-    return showSignUp ? (
-      <SignUp onSwitchToLogin={() => setShowSignUp(false)} />
-    ) : (
-      <Login onSwitchToSignUp={() => setShowSignUp(true)} />
-    );
+    return <Login />;
   }
 
   if (currentPage === 'catalog') {

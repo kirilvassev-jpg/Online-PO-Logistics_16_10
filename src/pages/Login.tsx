@@ -3,11 +3,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { LogIn } from 'lucide-react';
 import { supabase, SUPABASE_URL, SUPABASE_KEY_PREFIX } from '../lib/supabase';
 
-interface LoginProps {
-  onSwitchToSignUp: () => void;
-}
-
-export function Login({ onSwitchToSignUp }: LoginProps) {
+export function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
