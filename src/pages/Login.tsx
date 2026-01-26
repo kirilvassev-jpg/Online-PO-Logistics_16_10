@@ -167,19 +167,6 @@ export function Login({ onSwitchToSignUp }: LoginProps) {
           )}
         </form>
 
-        {!isRecoveryMode && (
-          <div className="mt-6 text-center">
-            <p className="text-gray-600">
-              Нямате профил?{' '}
-              <button
-                onClick={onSwitchToSignUp}
-                className="text-accent font-semibold hover:text-accent-dark transition"
-              >
-                Регистрирайте се
-              </button>
-            </p>
-          </div>
-        )}
       </div>
     </div>
   );
