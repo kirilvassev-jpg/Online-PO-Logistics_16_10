@@ -16,6 +16,47 @@ export function AdminUsers({ onNavigateBack }: { onNavigateBack: () => void }) {
   const [users, setUsers] = useState<ProfileRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteStatus, setInviteStatus] = useState("");
+  const [inviteError, setInviteError] = useState("");
+
+  async function handleInvite() {
+    const email = inviteEmail.trim().toLowerCase();
+    setInviteError("");
+    setInviteStatus("");
+
+    if (!email) {
+      setInviteError("Въведете имейл адрес");
+      return;
+    }
+
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) {
+      setInviteError("Няма активна сесия. Влез отново.");
+      return;
+    }
+
+    try {
+      const res = await fetch("https://wcsdjfsohqanxcppcvvk.supabase.co/functions/v1/smart-endpoint", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${session.access_token}`
+        },
+        body: JSON.stringify({ email })
+      });
+
+      if (res.ok) {
+        setInviteStatus(`Поканата е изпратена към ${email}`);
+        setInviteEmail("");
+      } else {
+        const json = await res.json().catch(() => ({}));
+        setInviteError(json.error || `Грешка (${res.status})`);
+      }
+    } catch (err: any) {
+      setInviteError(err.message || "Грешка при изпращане");
+    }
+  }
 
   async function loadUsers() {
     setLoading(true);
@@ -53,6 +94,19 @@ export function AdminUsers({ onNavigateBack }: { onNavigateBack: () => void }) {
           </button>
           <h1 className="text-xl font-semibold">Потребители</h1>
           <div className="flex-1" />
+          <input
+            type="email"
+            placeholder="email@raicommerce.bg"
+            value={inviteEmail}
+            onChange={(e) => setInviteEmail(e.target.value)}
+            className="px-3 py-2 rounded-lg bg-white/10 text-white placeholder-white/50 border border-white/20 focus:outline-none focus:border-white/40"
+          />
+          <button
+            onClick={handleInvite}
+            className="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15"
+          >
+            Покани
+          </button>
           <button
             onClick={loadUsers}
             className="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15"
@@ -63,6 +117,18 @@ export function AdminUsers({ onNavigateBack }: { onNavigateBack: () => void }) {
       </div>
 
       <div className="max-w-6xl mx-auto px-4 py-6">
+        {inviteError && (
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4">
+            {inviteError}
+          </div>
+        )}
+
+        {inviteStatus && (
+          <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg mb-4">
+            {inviteStatus}
+          </div>
+        )}
+
         {loading && (
           <div className="text-white/90">Зареждане...</div>
         )}
