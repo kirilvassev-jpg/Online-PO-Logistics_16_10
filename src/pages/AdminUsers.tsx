@@ -21,29 +21,32 @@ export function AdminUsers({ onNavigateBack }: { onNavigateBack: () => void }) {
   const [inviteError, setInviteError] = useState("");
 
   async function handleInvite() {
-    const email = inviteEmail.trim().toLowerCase();
-    setInviteError("");
-    setInviteStatus("");
+  const email = inviteEmail.trim().toLowerCase();
+  setInviteError("");
+  setInviteStatus("");
 
-    if (!email) {
-      setInviteError("Въведете имейл адрес");
-      return;
-    }
+  if (!email) {
+    setInviteError("Въведете имейл адрес");
+    return;
+  }
 
+  try {
     const { data, error } = await supabase.functions.invoke("invite-user", {
-      body: {
-        email,
-        role: "user"
-      }
+      body: { email, role: "user" },
     });
 
     if (error) {
       setInviteError(error.message);
-    } else {
-      setInviteStatus(`Поканата е изпратена към ${email}`);
-      setInviteEmail("");
+      return;
     }
+
+    setInviteStatus(`Поканата е изпратена към ${email}`);
+    setInviteEmail("");
+  } catch (err: any) {
+    setInviteError(err?.message || "Грешка при изпращане");
   }
+}
+
 
   async function loadUsers() {
     setLoading(true);
