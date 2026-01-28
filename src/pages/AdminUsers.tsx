@@ -30,31 +30,18 @@ export function AdminUsers({ onNavigateBack }: { onNavigateBack: () => void }) {
       return;
     }
 
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.access_token) {
-      setInviteError("Няма активна сесия. Влез отново.");
-      return;
-    }
-
-    try {
-      const res = await fetch("https://wcsdjfsohqanxcppcvvk.supabase.co/functions/v1/smart-endpoint", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${session.access_token}`
-        },
-        body: JSON.stringify({ email })
-      });
-
-      if (res.ok) {
-        setInviteStatus(`Поканата е изпратена към ${email}`);
-        setInviteEmail("");
-      } else {
-        const json = await res.json().catch(() => ({}));
-        setInviteError(json.error || `Грешка (${res.status})`);
+    const { data, error } = await supabase.functions.invoke("invite-user", {
+      body: {
+        email,
+        role: "user"
       }
-    } catch (err: any) {
-      setInviteError(err.message || "Грешка при изпращане");
+    });
+
+    if (error) {
+      setInviteError(error.message);
+    } else {
+      setInviteStatus(`Поканата е изпратена към ${email}`);
+      setInviteEmail("");
     }
   }
 
