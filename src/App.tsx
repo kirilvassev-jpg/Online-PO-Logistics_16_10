@@ -31,6 +31,10 @@ function AppContent() {
     currentHash.startsWith('#/reset-password') ||
     currentHash.includes('type=recovery') ||
     currentHash.includes('access_token=');
+const isInviteMode = window.location.hash.startsWith('#/invite');
+if (isInviteMode) {
+  return <Invite />;
+}
 
   if (isRecoveryMode) {
     return <ResetPassword />;
