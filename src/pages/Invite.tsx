@@ -137,11 +137,12 @@ export function Invite() {
         return;
       }
 
-      setSuccess("Регистрацията е завършена успешно. Може да влезеш с имейл и парола.");
+      setSuccess("Регистрацията е завършена успешно. Пренасочване...");
 
-      // Safer UX: sign out and send to login
-      await supabase.auth.signOut();
-      window.location.hash = "#/login";
+// ✅ НЕ signOut — оставяме сесията активна
+// Пращаме директно към приложението
+window.location.hash = "#/"; // или "#/catalog" ако имаш такъв hash
+
     } catch (err: any) {
       setError(err?.message || "Грешка при регистрация.");
     } finally {
