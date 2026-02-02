@@ -19,6 +19,8 @@ export function AdminUsers({ onNavigateBack }: { onNavigateBack: () => void }) {
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteStatus, setInviteStatus] = useState("");
   const [inviteError, setInviteError] = useState("");
+const [inviteCooldownUntil, setInviteCooldownUntil] = useState<number>(0);
+const cooldownMs = 60_000; // 60 секунди
 
   async function handleInvite() {
   const email = inviteEmail.trim().toLowerCase();
