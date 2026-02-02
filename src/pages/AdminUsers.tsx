@@ -16,39 +16,86 @@ export function AdminUsers({ onNavigateBack }: { onNavigateBack: () => void }) {
   const [users, setUsers] = useState<ProfileRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteStatus, setInviteStatus] = useState("");
   const [inviteError, setInviteError] = useState("");
-const [inviteCooldownUntil, setInviteCooldownUntil] = useState<number>(0);
-const cooldownMs = 60_000; // 60 секунди
+
+  // Cooldown след успешна покана, за да не удряме email rate limits
+  const [inviteCooldownUntil, setInviteCooldownUntil] = useState<number>(0);
+  const [cooldownNow, setCooldownNow] = useState<number>(Date.now());
+  const cooldownMs = 60_000; // 60 секунди
+
+  const inviteCooldownLeft = Math.max(0, inviteCooldownUntil - cooldownNow);
+  const isInviteCoolingDown = inviteCooldownLeft > 0;
+  const inviteCooldownSeconds = Math.ceil(inviteCooldownLeft / 1000);
+
+  useEffect(() => {
+    if (!isInviteCoolingDown) return;
+
+    const t = window.setInterval(() => setCooldownNow(Date.now()), 250);
+    return () => window.clearInterval(t);
+  }, [isInviteCoolingDown]);
 
   async function handleInvite() {
-  const email = inviteEmail.trim().toLowerCase();
-  setInviteError("");
-  setInviteStatus("");
+    const email = inviteEmail.trim().toLowerCase();
+    setInviteError("");
+    setInviteStatus("");
 
-  if (!email) {
-    setInviteError("Въведете имейл адрес");
-    return;
-  }
-
-  try {
-    const { data, error } = await supabase.functions.invoke("invite-user", {
-      body: { email, role: "user" },
-    });
-
-    if (error) {
-      setInviteError(error.message);
+    if (isInviteCoolingDown) {
+      setInviteError(`Моля изчакай ${inviteCooldownSeconds} сек. преди следваща покана.`);
       return;
     }
 
-    setInviteStatus(`Поканата е изпратена към ${email}`);
-    setInviteEmail("");
-  } catch (err: any) {
-    setInviteError(err?.message || "Грешка при изпращане");
-  }
-}
+    if (!email) {
+      setInviteError("Въведете имейл адрес");
+      return;
+    }
 
+    try {
+      const { data, error } = await supabase.functions.invoke("invite-user", {
+        body: { email, role: "user" },
+      });
+
+      if (error) {
+        const msg = (error.message || "").toLowerCase();
+
+        if (msg.includes("rate limit") || msg.includes("email rate limit")) {
+          setInviteError("Достигнат е лимитът за изпращане на имейли. Опитай отново след 2–5 минути.");
+          // по избор: въпреки rate limit, слагаме кратък cooldown, за да не spam-ва
+          setInviteCooldownUntil(Date.now() + cooldownMs);
+          setCooldownNow(Date.now());
+          return;
+        }
+
+        setInviteError(error.message);
+        return;
+      }
+
+      // Ако функцията върне ok:false в data
+      if (data && (data.ok === false || data.error)) {
+        const raw = String(data.error || "Грешка при изпращане на покана.");
+        const low = raw.toLowerCase();
+        if (low.includes("rate limit") || low.includes("email rate limit")) {
+          setInviteError("Достигнат е лимитът за изпращане на имейли. Опитай отново след 2–5 минути.");
+          setInviteCooldownUntil(Date.now() + cooldownMs);
+          setCooldownNow(Date.now());
+          return;
+        }
+        setInviteError(raw);
+        return;
+      }
+
+      setInviteStatus(`Поканата е изпратена към ${email}`);
+      setInviteEmail("");
+
+      // ✅ старт на cooldown
+      setInviteCooldownUntil(Date.now() + cooldownMs);
+      setCooldownNow(Date.now());
+    } catch (err: any) {
+      setInviteError(err?.message || "Грешка при изпращане");
+    }
+  }
 
   async function loadUsers() {
     setLoading(true);
@@ -84,8 +131,11 @@ const cooldownMs = 60_000; // 60 секунди
           >
             ←
           </button>
+
           <h1 className="text-xl font-semibold">Потребители</h1>
+
           <div className="flex-1" />
+
           <input
             type="email"
             placeholder="email@raicommerce.bg"
@@ -93,12 +143,18 @@ const cooldownMs = 60_000; // 60 секунди
             onChange={(e) => setInviteEmail(e.target.value)}
             className="px-3 py-2 rounded-lg bg-white/10 text-white placeholder-white/50 border border-white/20 focus:outline-none focus:border-white/40"
           />
+
           <button
             onClick={handleInvite}
-            className="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15"
+            disabled={isInviteCoolingDown}
+            className={`px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15 ${
+              isInviteCoolingDown ? "opacity-50 cursor-not-allowed" : ""
+            }`}
+            title={isInviteCoolingDown ? "Изчакай преди следваща покана" : "Изпрати покана"}
           >
-            Покани
+            {isInviteCoolingDown ? `Покани (${inviteCooldownSeconds}s)` : "Покани"}
           </button>
+
           <button
             onClick={loadUsers}
             className="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15"
@@ -121,9 +177,7 @@ const cooldownMs = 60_000; // 60 секунди
           </div>
         )}
 
-        {loading && (
-          <div className="text-white/90">Зареждане...</div>
-        )}
+        {loading && <div className="text-white/90">Зареждане...</div>}
 
         {!loading && error && (
           <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
@@ -133,9 +187,7 @@ const cooldownMs = 60_000; // 60 секунди
 
         {!loading && !error && (
           <div className="bg-white rounded-xl shadow overflow-hidden">
-            <div className="px-4 py-3 border-b font-semibold">
-              Общо: {users.length}
-            </div>
+            <div className="px-4 py-3 border-b font-semibold">Общо: {users.length}</div>
 
             <div className="overflow-auto">
               <table className="min-w-full text-sm">
@@ -156,11 +208,13 @@ const cooldownMs = 60_000; // 60 секунди
                       <td className="px-4 py-3">{u.company_name || "—"}</td>
                       <td className="px-4 py-3">{u.phone || "—"}</td>
                       <td className="px-4 py-3">
-                        <span className={`inline-flex px-2 py-1 rounded-full text-xs ${
-                          (u.role || "").toLowerCase() === "admin"
-                            ? "bg-blue-50 text-blue-700 border border-blue-200"
-                            : "bg-gray-50 text-gray-700 border border-gray-200"
-                        }`}>
+                        <span
+                          className={`inline-flex px-2 py-1 rounded-full text-xs ${
+                            (u.role || "").toLowerCase() === "admin"
+                              ? "bg-blue-50 text-blue-700 border border-blue-200"
+                              : "bg-gray-50 text-gray-700 border border-gray-200"
+                          }`}
+                        >
                           {u.role || "user"}
                         </span>
                       </td>
