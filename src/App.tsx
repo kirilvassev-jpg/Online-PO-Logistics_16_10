@@ -12,9 +12,10 @@ import { Invite } from './pages/Invite';
 
 function AppContent() {
   const { user, loading } = useAuth();
+
   const [currentPage, setCurrentPage] = useState<
-  'catalog' | 'admin' | 'orders' | 'smtp' | 'password' | 'users'
->('catalog');
+    'catalog' | 'admin' | 'orders' | 'smtp' | 'password' | 'users'
+  >('catalog');
 
   const [currentHash, setCurrentHash] = useState(window.location.hash || '');
 
@@ -27,15 +28,27 @@ function AppContent() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  const isRecoveryMode =
-    currentHash.startsWith('#/reset-password') ||
-    currentHash.includes('type=recovery') ||
-    currentHash.includes('access_token=');
-const isInviteMode = window.location.hash.startsWith('#/invite');
-if (isInviteMode) {
-  return <Invite />;
-}
+  // Важно:
+  // - Supabase invite линковете често идват с type=invite и/или /invite,
+  //   и могат да съдържат access_token. Това НЕ е recovery.
+  // - Recovery е само type=recovery или /reset-password
+  const hash = currentHash || '';
 
+  const isInviteMode =
+    hash.startsWith('#/invite') ||
+    hash.includes('/invite') ||
+    hash.includes('type=invite');
+
+  const isRecoveryMode =
+    hash.startsWith('#/reset-password') ||
+    hash.includes('type=recovery');
+
+  // 1) Invite има приоритет пред Recovery (защото invite линкът може да съдържа access_token)
+  if (isInviteMode) {
+    return <Invite />;
+  }
+
+  // 2) Reset password само ако наистина е recovery/reset-password
   if (isRecoveryMode) {
     return <ResetPassword />;
   }
@@ -67,32 +80,29 @@ if (isInviteMode) {
     );
   }
 
- if (currentPage === 'admin') {
-  return <AdminProducts onNavigateToCatalog={() => setCurrentPage('catalog')} />;
+  if (currentPage === 'admin') {
+    return <AdminProducts onNavigateToCatalog={() => setCurrentPage('catalog')} />;
+  }
+
+  if (currentPage === 'smtp') {
+    return <AdminSMTPSettings />;
+  }
+
+  if (currentPage === 'password') {
+    return <AdminPassword onNavigateToCatalog={() => setCurrentPage('catalog')} />;
+  }
+
+  if (currentPage === 'users') {
+    return <AdminUsers onNavigateBack={() => setCurrentPage('catalog')} />;
+  }
+
+  if (currentPage === 'orders') {
+    return <OrdersArchive onNavigateToCatalog={() => setCurrentPage('catalog')} />;
+  }
+
+  // fallback
+  return <Catalog onNavigateToAdmin={() => setCurrentPage('admin')} onNavigateToOrders={() => setCurrentPage('orders')} onNavigateToSMTP={() => setCurrentPage('smtp')} onNavigateToPassword={() => setCurrentPage('password')} onNavigateToUsers={() => setCurrentPage('users')} />;
 }
-
-if (currentPage === 'smtp') {
-  return <AdminSMTPSettings />;
-}
-
-if (currentPage === 'password') {
-  return <AdminPassword onNavigateToCatalog={() => setCurrentPage('catalog')} />;
-}
-
-if (currentPage === 'users') {
-  return <AdminUsers onNavigateBack={() => setCurrentPage('catalog')} />;
-}
-
-if (currentPage === 'orders') {
-  return <OrdersArchive onNavigateToCatalog={() => setCurrentPage('catalog')} />;
-}
-
-// fallback (ако нещо е грешно)
-return <Catalog onNavigateToAdmin={() => setCurrentPage('admin')} /* ... */ />;
-
-}
-
-
 
 function App() {
   return (
