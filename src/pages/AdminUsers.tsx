@@ -38,14 +38,44 @@ export function AdminUsers({ onNavigateBack }: { onNavigateBack: () => void }) {
   }, [isInviteCoolingDown]);
 
   async function handleInvite() {
-    const email = inviteEmail.trim().toLowerCase();
-    setInviteError("");
-    setInviteStatus("");
+  const email = inviteEmail.trim().toLowerCase();
+  setInviteError("");
+  setInviteStatus("");
 
-    if (isInviteCoolingDown) {
-      setInviteError(`Моля изчакай ${inviteCooldownSeconds} сек. преди следваща покана.`);
+  if (!email) {
+    setInviteError("Въведете имейл адрес");
+    return;
+  }
+
+  // ✅ Пускаме cooldown ВЕДНАГА при опит, за да не spam-ва
+  setInviteCooldownUntil(Date.now() + cooldownMs);
+  setCooldownNow(Date.now());
+
+  try {
+    const { data, error } = await supabase.functions.invoke("invite-user", {
+      body: { email, role: "user" },
+    });
+
+    if (error) {
+      // invoke() често не показва реалната причина (rate limit), затова показваме общо, но ясно
+      setInviteError(
+        "Неуспешно изпращане на покана (възможно е да е достигнат лимит за имейли). Опитай отново след 2–5 минути."
+      );
       return;
     }
+
+    if (data && (data.ok === false || data.error)) {
+      setInviteError(String(data.error || "Грешка при изпращане на покана."));
+      return;
+    }
+
+    setInviteStatus(`Поканата е изпратена към ${email}`);
+    setInviteEmail("");
+  } catch (err: any) {
+    setInviteError(err?.message || "Грешка при изпращане");
+  }
+}
+
 
     if (!email) {
       setInviteError("Въведете имейл адрес");
