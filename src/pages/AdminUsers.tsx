@@ -21,10 +21,10 @@ export function AdminUsers({ onNavigateBack }: { onNavigateBack: () => void }) {
   const [inviteStatus, setInviteStatus] = useState("");
   const [inviteError, setInviteError] = useState("");
 
-  // Cooldown след успешна покана, за да не удряме email rate limits
+  // Cooldown след опит за покана (успех или не), за да избегнем rate-limit spam
+  const cooldownMs = 60_000; // 60 секунди
   const [inviteCooldownUntil, setInviteCooldownUntil] = useState<number>(0);
   const [cooldownNow, setCooldownNow] = useState<number>(Date.now());
-  const cooldownMs = 60_000; // 60 секунди
 
   const inviteCooldownLeft = Math.max(0, inviteCooldownUntil - cooldownNow);
   const isInviteCoolingDown = inviteCooldownLeft > 0;
@@ -32,55 +32,28 @@ export function AdminUsers({ onNavigateBack }: { onNavigateBack: () => void }) {
 
   useEffect(() => {
     if (!isInviteCoolingDown) return;
-
     const t = window.setInterval(() => setCooldownNow(Date.now()), 250);
     return () => window.clearInterval(t);
   }, [isInviteCoolingDown]);
 
   async function handleInvite() {
-  const email = inviteEmail.trim().toLowerCase();
-  setInviteError("");
-  setInviteStatus("");
+    const email = inviteEmail.trim().toLowerCase();
+    setInviteError("");
+    setInviteStatus("");
 
-  if (!email) {
-    setInviteError("Въведете имейл адрес");
-    return;
-  }
-
-  // ✅ Пускаме cooldown ВЕДНАГА при опит, за да не spam-ва
-  setInviteCooldownUntil(Date.now() + cooldownMs);
-  setCooldownNow(Date.now());
-
-  try {
-    const { data, error } = await supabase.functions.invoke("invite-user", {
-      body: { email, role: "user" },
-    });
-
-    if (error) {
-      // invoke() често не показва реалната причина (rate limit), затова показваме общо, но ясно
-      setInviteError(
-        "Неуспешно изпращане на покана (възможно е да е достигнат лимит за имейли). Опитай отново след 2–5 минути."
-      );
+    if (isInviteCoolingDown) {
+      setInviteError(`Моля изчакай ${inviteCooldownSeconds} сек. преди следваща покана.`);
       return;
     }
-
-    if (data && (data.ok === false || data.error)) {
-      setInviteError(String(data.error || "Грешка при изпращане на покана."));
-      return;
-    }
-
-    setInviteStatus(`Поканата е изпратена към ${email}`);
-    setInviteEmail("");
-  } catch (err: any) {
-    setInviteError(err?.message || "Грешка при изпращане");
-  }
-}
-
 
     if (!email) {
       setInviteError("Въведете имейл адрес");
       return;
     }
+
+    // ✅ Гарантиран cooldown веднага при опит (защото invoke() често не връща точен error.message)
+    setInviteCooldownUntil(Date.now() + cooldownMs);
+    setCooldownNow(Date.now());
 
     try {
       const { data, error } = await supabase.functions.invoke("invite-user", {
@@ -88,40 +61,19 @@ export function AdminUsers({ onNavigateBack }: { onNavigateBack: () => void }) {
       });
 
       if (error) {
-        const msg = (error.message || "").toLowerCase();
-
-        if (msg.includes("rate limit") || msg.includes("email rate limit")) {
-          setInviteError("Достигнат е лимитът за изпращане на имейли. Опитай отново след 2–5 минути.");
-          // по избор: въпреки rate limit, слагаме кратък cooldown, за да не spam-ва
-          setInviteCooldownUntil(Date.now() + cooldownMs);
-          setCooldownNow(Date.now());
-          return;
-        }
-
-        setInviteError(error.message);
+        setInviteError(
+          "Неуспешно изпращане на покана (възможно е да е достигнат лимит за имейли). Опитай отново след 2–5 минути."
+        );
         return;
       }
 
-      // Ако функцията върне ok:false в data
       if (data && (data.ok === false || data.error)) {
-        const raw = String(data.error || "Грешка при изпращане на покана.");
-        const low = raw.toLowerCase();
-        if (low.includes("rate limit") || low.includes("email rate limit")) {
-          setInviteError("Достигнат е лимитът за изпращане на имейли. Опитай отново след 2–5 минути.");
-          setInviteCooldownUntil(Date.now() + cooldownMs);
-          setCooldownNow(Date.now());
-          return;
-        }
-        setInviteError(raw);
+        setInviteError(String(data.error || "Грешка при изпращане на покана."));
         return;
       }
 
       setInviteStatus(`Поканата е изпратена към ${email}`);
       setInviteEmail("");
-
-      // ✅ старт на cooldown
-      setInviteCooldownUntil(Date.now() + cooldownMs);
-      setCooldownNow(Date.now());
     } catch (err: any) {
       setInviteError(err?.message || "Грешка при изпращане");
     }
