@@ -21,39 +21,30 @@ export function AdminUsers({ onNavigateBack }: { onNavigateBack: () => void }) {
   const [inviteStatus, setInviteStatus] = useState("");
   const [inviteError, setInviteError] = useState("");
 
-  // Cooldown след опит за покана (успех или не), за да избегнем rate-limit spam
-  const cooldownMs = 60_000; // 60 секунди
-  const [inviteCooldownUntil, setInviteCooldownUntil] = useState<number>(0);
-  const [cooldownNow, setCooldownNow] = useState<number>(Date.now());
+  const cooldownMs = 60_000;
+  const [inviteCooldownUntil, setInviteCooldownUntil] = useState(0);
 
-  const inviteCooldownLeft = Math.max(0, inviteCooldownUntil - cooldownNow);
-  const isInviteCoolingDown = inviteCooldownLeft > 0;
-  const inviteCooldownSeconds = Math.ceil(inviteCooldownLeft / 1000);
-
-  useEffect(() => {
-    if (!isInviteCoolingDown) return;
-    const t = window.setInterval(() => setCooldownNow(Date.now()), 250);
-    return () => window.clearInterval(t);
-  }, [isInviteCoolingDown]);
+  const cooldownLeftMs = Math.max(0, inviteCooldownUntil - Date.now());
+  const cooldownLeftSec = Math.ceil(cooldownLeftMs / 1000);
+  const isInviteLocked = cooldownLeftMs > 0;
 
   async function handleInvite() {
     const email = inviteEmail.trim().toLowerCase();
     setInviteError("");
     setInviteStatus("");
 
-    if (isInviteCoolingDown) {
-      setInviteError(`Моля изчакай ${inviteCooldownSeconds} сек. преди следваща покана.`);
-      return;
-    }
-
     if (!email) {
       setInviteError("Въведете имейл адрес");
       return;
     }
 
-    // ✅ Гарантиран cooldown веднага при опит (защото invoke() често не връща точен error.message)
+    if (isInviteLocked) {
+      setInviteError(`Изчакай ${cooldownLeftSec} сек. преди нова покана.`);
+      return;
+    }
+
+    // 🔒 заключваме веднага (anti-spam)
     setInviteCooldownUntil(Date.now() + cooldownMs);
-    setCooldownNow(Date.now());
 
     try {
       const { data, error } = await supabase.functions.invoke("invite-user", {
@@ -61,20 +52,29 @@ export function AdminUsers({ onNavigateBack }: { onNavigateBack: () => void }) {
       });
 
       if (error) {
-        setInviteError(
-          "Неуспешно изпращане на покана (възможно е да е достигнат лимит за имейли). Опитай отново след 2–5 минути."
-        );
-        return;
-      }
+        const msg = (error.message || "").toLowerCase();
 
-      if (data && (data.ok === false || data.error)) {
-        setInviteError(String(data.error || "Грешка при изпращане на покана."));
+        if (
+          msg.includes("rate limit") ||
+          msg.includes("too many") ||
+          msg.includes("email rate")
+        ) {
+          setInviteError(
+            "Достигнат е лимитът за изпращане. Изчакай 1 минута и опитай отново."
+          );
+          return;
+        }
+
+        // при други грешки отключваме
+        setInviteCooldownUntil(0);
+        setInviteError(error.message);
         return;
       }
 
       setInviteStatus(`Поканата е изпратена към ${email}`);
       setInviteEmail("");
     } catch (err: any) {
+      setInviteCooldownUntil(0);
       setInviteError(err?.message || "Грешка при изпращане");
     }
   }
@@ -89,7 +89,7 @@ export function AdminUsers({ onNavigateBack }: { onNavigateBack: () => void }) {
       .order("created_at", { ascending: false });
 
     if (error) {
-      setError(error.message || "Грешка при зареждане на потребители");
+      setError(error.message || "Грешка при зареждане");
       setUsers([]);
     } else {
       setUsers((data as ProfileRow[]) || []);
@@ -109,13 +109,11 @@ export function AdminUsers({ onNavigateBack }: { onNavigateBack: () => void }) {
           <button
             onClick={onNavigateBack}
             className="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15"
-            title="Назад"
           >
             ←
           </button>
 
           <h1 className="text-xl font-semibold">Потребители</h1>
-
           <div className="flex-1" />
 
           <input
@@ -123,18 +121,15 @@ export function AdminUsers({ onNavigateBack }: { onNavigateBack: () => void }) {
             placeholder="email@raicommerce.bg"
             value={inviteEmail}
             onChange={(e) => setInviteEmail(e.target.value)}
-            className="px-3 py-2 rounded-lg bg-white/10 text-white placeholder-white/50 border border-white/20 focus:outline-none focus:border-white/40"
+            className="px-3 py-2 rounded-lg bg-white/10 text-white border border-white/20"
           />
 
           <button
             onClick={handleInvite}
-            disabled={isInviteCoolingDown}
-            className={`px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15 ${
-              isInviteCoolingDown ? "opacity-50 cursor-not-allowed" : ""
-            }`}
-            title={isInviteCoolingDown ? "Изчакай преди следваща покана" : "Изпрати покана"}
+            disabled={isInviteLocked}
+            className="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isInviteCoolingDown ? `Покани (${inviteCooldownSeconds}s)` : "Покани"}
+            {isInviteLocked ? `Изчакай (${cooldownLeftSec}s)` : "Покани"}
           </button>
 
           <button
@@ -161,61 +156,10 @@ export function AdminUsers({ onNavigateBack }: { onNavigateBack: () => void }) {
 
         {loading && <div className="text-white/90">Зареждане...</div>}
 
-        {!loading && error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-            {error}
-          </div>
-        )}
-
         {!loading && !error && (
           <div className="bg-white rounded-xl shadow overflow-hidden">
-            <div className="px-4 py-3 border-b font-semibold">Общо: {users.length}</div>
-
-            <div className="overflow-auto">
-              <table className="min-w-full text-sm">
-                <thead className="bg-gray-50 text-gray-700">
-                  <tr>
-                    <th className="text-left px-4 py-3">Име</th>
-                    <th className="text-left px-4 py-3">Имейл</th>
-                    <th className="text-left px-4 py-3">Фирма</th>
-                    <th className="text-left px-4 py-3">Телефон</th>
-                    <th className="text-left px-4 py-3">Роля</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {users.map((u) => (
-                    <tr key={u.id} className="border-t">
-                      <td className="px-4 py-3">{u.contact_name || "—"}</td>
-                      <td className="px-4 py-3">{u.email || "—"}</td>
-                      <td className="px-4 py-3">{u.company_name || "—"}</td>
-                      <td className="px-4 py-3">{u.phone || "—"}</td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`inline-flex px-2 py-1 rounded-full text-xs ${
-                            (u.role || "").toLowerCase() === "admin"
-                              ? "bg-blue-50 text-blue-700 border border-blue-200"
-                              : "bg-gray-50 text-gray-700 border border-gray-200"
-                          }`}
-                        >
-                          {u.role || "user"}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-
-                  {users.length === 0 && (
-                    <tr className="border-t">
-                      <td className="px-4 py-6 text-gray-500" colSpan={5}>
-                        Няма намерени профили.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="px-4 py-3 border-t text-xs text-gray-500">
-              * Тази страница ще работи само ако RLS policy за admin е активна (което вече направи).
+            <div className="px-4 py-3 border-b font-semibold">
+              Общо: {users.length}
             </div>
           </div>
         )}
