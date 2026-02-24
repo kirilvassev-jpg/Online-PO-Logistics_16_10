@@ -389,7 +389,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
     }
   }
 
-  const cartItemCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+  const cartItemCount = cartItems.length;
 
   return (
     <div className="min-h-screen bg-gray-50">
