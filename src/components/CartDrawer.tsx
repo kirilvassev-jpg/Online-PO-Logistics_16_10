@@ -27,7 +27,11 @@ export function CartDrawer({
       onClearCart();
     }
   }
+
   if (!isOpen) return null;
+
+  const uniqueItemsCount = cartItems.length; // ✅ уникални артикули (редове)
+  const totalQty = cartItems.reduce((sum, i) => sum + (i.quantity || 0), 0); // ✅ общо количество (само инфо)
 
   return (
     <>
@@ -40,8 +44,18 @@ export function CartDrawer({
         <div className="flex items-center justify-between p-6 border-b border-gray-200 bg-primary shadow-lg">
           <div className="flex items-center gap-3">
             <ShoppingCart className="w-6 h-6 text-white" />
-            <h2 className="text-2xl font-bold text-white">Количка</h2>
+            <div className="flex flex-col">
+              <h2 className="text-2xl font-bold text-white">Количка</h2>
+
+              {/* ✅ Ясна информация, без да “стряска” */}
+              <div className="text-white/80 text-xs mt-1">
+                Артикули: <span className="font-semibold text-white">{uniqueItemsCount}</span>
+                {" • "}
+                Общо количество: <span className="font-semibold text-white">{totalQty}</span>
+              </div>
+            </div>
           </div>
+
           <button
             onClick={onClose}
             className="text-white hover:bg-white/20 p-2 rounded-lg transition"
@@ -91,8 +105,11 @@ export function CartDrawer({
                     >
                       <Minus className="w-4 h-4" />
                     </button>
+
                     <div className="flex flex-col items-center">
-                      <label htmlFor={`quantity-${item.id}`} className="text-xs text-gray-500 mb-1">Количество</label>
+                      <label htmlFor={`quantity-${item.id}`} className="text-xs text-gray-500 mb-1">
+                        Количество
+                      </label>
                       <input
                         id={`quantity-${item.id}`}
                         type="number"
@@ -101,9 +118,7 @@ export function CartDrawer({
                         value={item.quantity}
                         onChange={(e) => {
                           const value = e.target.value;
-                          if (value === '' || value === '0') {
-                            return;
-                          }
+                          if (value === '' || value === '0') return;
                           const numValue = parseInt(value, 10);
                           if (!isNaN(numValue) && numValue > 0) {
                             onUpdateQuantity(item.id, numValue);
@@ -118,6 +133,7 @@ export function CartDrawer({
                         className="w-20 text-center font-bold text-gray-900 text-lg border-2 border-gray-300 rounded-lg py-1 focus:border-accent focus:outline-none"
                       />
                     </div>
+
                     <button
                       onClick={() => onUpdateQuantity(item.id, item.quantity + 1)}
                       className="bg-white border border-gray-300 text-gray-700 w-9 h-9 rounded-lg hover:bg-gray-50 transition flex items-center justify-center"
