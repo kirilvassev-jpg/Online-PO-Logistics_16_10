@@ -31,7 +31,7 @@ export function CartDrawer({
   if (!isOpen) return null;
 
   const uniqueItemsCount = cartItems.length; // ✅ уникални артикули (редове)
-  const totalQty = cartItems.reduce((sum, i) => sum + (i.quantity || 0), 0); // ✅ общо количество (само инфо)
+  const uniqueItemsCount = cartItems.length; // ✅ общо количество (само инфо)
 
   return (
     <>
