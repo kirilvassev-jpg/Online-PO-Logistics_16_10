@@ -128,25 +128,20 @@ export function OrdersArchive({ onNavigateToCatalog }: OrdersArchiveProps) {
   orderSheet.getColumn(1).width = 40;
   orderSheet.getColumn(2).width = 50;
 
-  // ===== Sheet 2: Материали (ИСТИНСКА TABLE) =====
+  // ===== Sheet 2: Материали (Excel Table) =====
   const materialsSheet = workbook.addWorksheet('Материали');
 
-  const headers = [
-    'Код BORA',
-    'Име',
-    'Мерна единица',
-    'Количество',
-  ];
-
-  const tableRows = order.items.map((item: OrderItem) => [
+  // Данните за таблицата (само rows, без header)
+  const tableRows = (order.items || []).map((item: OrderItem) => [
     item.code ?? '',
     item.name ?? '',
     item.unit ?? '',
     Number(item.quantity ?? 0),
   ]);
 
+  // ВАЖНО: това създава ИСТИНСКА Excel Table (Table Design в Excel)
   materialsSheet.addTable({
-    name: 'tblMaterials',     // <-- ВАЖНО: стабилно име
+    name: 'tblMaterials',
     ref: 'A1',
     headerRow: true,
     totalsRow: false,
@@ -154,21 +149,33 @@ export function OrdersArchive({ onNavigateToCatalog }: OrdersArchiveProps) {
       theme: 'TableStyleMedium2',
       showRowStripes: true,
     },
-    columns: headers.map((h) => ({ name: h })),
+    columns: [
+      { name: 'Код - BORA' },
+      { name: 'Име' },
+      { name: 'Мерна единица' },
+      { name: 'Количество' },
+    ],
     rows: tableRows,
   });
 
+  // Форматиране
   materialsSheet.getColumn(1).width = 15;
   materialsSheet.getColumn(2).width = 50;
   materialsSheet.getColumn(3).width = 15;
   materialsSheet.getColumn(4).width = 12;
   materialsSheet.getColumn(4).numFmt = '0';
 
-  const safeCompanyName = order.company_name.replace(/[^a-zA-Z0-9_\-\u0400-\u04ff]/g, '_');
-  const safeApplicantName = order.applicant_full_name.replace(/[^a-zA-Z0-9_\-\u0400-\u04ff]/g, '_');
-  const orderDate = new Date(order.created_at).toISOString().split('T')[0];
-  const fileName = `Zaiavka_${safeCompanyName}_${safeApplicantName}_${orderDate}.xlsx`;
+  // Уникално име (за да няма overwrite)
+  const safeCompanyName = (order.company_name || '').replace(/[^a-zA-Z0-9_\-\u0400-\u04ff]/g, '_');
+  const safeApplicantName = (order.applicant_full_name || '').replace(/[^a-zA-Z0-9_\-\u0400-\u04ff]/g, '_');
 
+  const now = new Date();
+  const orderDate = now.toISOString().split('T')[0];
+  const hhmmss = `${String(now.getHours()).padStart(2, '0')}-${String(now.getMinutes()).padStart(2, '0')}-${String(now.getSeconds()).padStart(2, '0')}`;
+
+  const fileName = `Zaiavka_${safeCompanyName}_${safeApplicantName}_${orderDate}_${hhmmss}.xlsx`;
+
+  // Download
   const buffer = await workbook.xlsx.writeBuffer();
   const blob = new Blob([buffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
