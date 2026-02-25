@@ -86,92 +86,101 @@ export function OrdersArchive({ onNavigateToCatalog }: OrdersArchiveProps) {
   }
 
   async function downloadOrder(order: Order) {
-    const requestTypeText = order.request_type === 'delivery'
+  const requestTypeText =
+    order.request_type === 'delivery'
       ? 'Заявка за доставка'
       : 'Запитване за оферта';
 
-    const statusText = {
-      pending: 'Изчакваща',
-      processing: 'В процес',
-      completed: 'Завършена',
-      cancelled: 'Отказана'
-    }[order.status];
+  const statusText = {
+    pending: 'Изчакваща',
+    processing: 'В процес',
+    completed: 'Завършена',
+    cancelled: 'Отказана',
+  }[order.status];
 
-    const workbook = new ExcelJS.Workbook();
+  const workbook = new ExcelJS.Workbook();
 
-    const orderSheet = workbook.addWorksheet('Заявка');
+  // ===== Sheet 1: Заявка =====
+  const orderSheet = workbook.addWorksheet('Заявка');
 
-    orderSheet.addRow(['ДАННИ НА КЛИЕНТА']);
-    orderSheet.addRow([]);
-    orderSheet.addRow(['Име на фирма/направление:', order.company_name]);
-    orderSheet.addRow(['Имейл:', order.email]);
-    orderSheet.addRow(['Телефон:', order.phone]);
-    orderSheet.addRow([]);
-    orderSheet.addRow(['ДЕТАЙЛИ НА ЗАЯВКАТА']);
-    orderSheet.addRow([]);
-    orderSheet.addRow(['Име и Фамилия на Заявителя:', order.applicant_full_name]);
-    orderSheet.addRow(['Длъжност на Заявителя:', order.applicant_position]);
-    orderSheet.addRow(['Лице за контакт (Технически въпроси):', order.technical_contact]);
-    orderSheet.addRow(['Лице за контакт (При получаване на стоки):', order.receiving_contact]);
-    orderSheet.addRow(['Наименование на обект / № Възлагане:', order.project_name_or_number || '']);
-    orderSheet.addRow(['Вид заявка:', requestTypeText]);
-    orderSheet.addRow(['Желана дата на доставка:', order.desired_date]);
-    orderSheet.addRow(['Адрес за доставка:', order.delivery_address]);
-    orderSheet.addRow([]);
-    orderSheet.addRow(['Допълнителни забележки:', order.additional_notes || '-']);
-    orderSheet.addRow([]);
-    orderSheet.addRow(['Статус:', statusText]);
-    orderSheet.addRow(['Дата на подаване:', new Date(order.created_at).toLocaleString('bg-BG')]);
+  orderSheet.addRow(['ДАННИ НА КЛИЕНТА']);
+  orderSheet.addRow([]);
+  orderSheet.addRow(['Име на фирма/направление:', order.company_name]);
+  orderSheet.addRow(['Имейл:', order.email]);
+  orderSheet.addRow(['Телефон:', order.phone]);
+  orderSheet.addRow([]);
+  orderSheet.addRow(['ДЕТАЙЛИ НА ЗАЯВКАТА']);
+  orderSheet.addRow([]);
+  orderSheet.addRow(['Име и Фамилия на Заявителя:', order.applicant_full_name]);
+  orderSheet.addRow(['Длъжност на Заявителя:', order.applicant_position]);
+  orderSheet.addRow(['Лице за контакт (Технически въпроси):', order.technical_contact]);
+  orderSheet.addRow(['Лице за контакт (При получаване на стоки):', order.receiving_contact]);
+  orderSheet.addRow(['Наименование на обект / № Възлагане:', order.project_name_or_number || '']);
+  orderSheet.addRow(['Вид заявка:', requestTypeText]);
+  orderSheet.addRow(['Желана дата на доставка:', order.desired_date]);
+  orderSheet.addRow(['Адрес за доставка:', order.delivery_address]);
+  orderSheet.addRow([]);
+  orderSheet.addRow(['Допълнителни забележки:', order.additional_notes || '-']);
+  orderSheet.addRow([]);
+  orderSheet.addRow(['Статус:', statusText]);
+  orderSheet.addRow(['Дата на подаване:', new Date(order.created_at).toLocaleString('bg-BG')]);
 
-    orderSheet.getColumn(1).width = 40;
-    orderSheet.getColumn(2).width = 50;
+  orderSheet.getColumn(1).width = 40;
+  orderSheet.getColumn(2).width = 50;
 
-    const materialsSheet = workbook.addWorksheet('Материали');
+  // ===== Sheet 2: Материали (ИСТИНСКА TABLE) =====
+  const materialsSheet = workbook.addWorksheet('Материали');
 
-    materialsSheet.columns = [
-      { key: 'code', width: 15 },
-      { key: 'name', width: 50 },
-      { key: 'unit', width: 15 },
-      { key: 'quantity', width: 12 },
-    ];
+  const headers = [
+    'Код BORA',
+    'Име',
+    'Мерна единица',
+    'Количество',
+  ];
 
-    materialsSheet.addTable({
-      name: 'tblMaterials',
-      ref: 'A1',
-      headerRow: true,
-      totalsRow: false,
-      style: {
-        theme: 'TableStyleMedium2',
-        showRowStripes: true,
-      },
-      columns: [
-        { name: 'Код BORA', filterButton: true },
-        { name: 'Име', filterButton: true },
-        { name: 'Мерна единица', filterButton: true },
-        { name: 'Количество', filterButton: true },
-      ],
-      rows: order.items.map((item: OrderItem) => [
-        item.code || '',
-        item.name || '',
-        item.unit || '',
-        typeof item.quantity === 'number' ? item.quantity : Number(item.quantity) || 0,
-      ]),
-    });
+  const tableRows = order.items.map((item: OrderItem) => [
+    item.code ?? '',
+    item.name ?? '',
+    item.unit ?? '',
+    Number(item.quantity ?? 0),
+  ]);
 
-    const safeCompanyName = order.company_name.replace(/[^a-zA-Z0-9_\-\u0400-\u04ff]/g, '_');
-    const safeApplicantName = order.applicant_full_name.replace(/[^a-zA-Z0-9_\-\u0400-\u04ff]/g, '_');
-    const orderDate = new Date(order.created_at).toISOString().split('T')[0];
-    const fileName = `Zaiavka_${safeCompanyName}_${safeApplicantName}_${orderDate}.xlsx`;
+  materialsSheet.addTable({
+    name: 'tblMaterials',     // <-- ВАЖНО: стабилно име
+    ref: 'A1',
+    headerRow: true,
+    totalsRow: false,
+    style: {
+      theme: 'TableStyleMedium2',
+      showRowStripes: true,
+    },
+    columns: headers.map((h) => ({ name: h })),
+    rows: tableRows,
+  });
 
-    const buffer = await workbook.xlsx.writeBuffer();
-    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    link.click();
-    URL.revokeObjectURL(url);
-  }
+  materialsSheet.getColumn(1).width = 15;
+  materialsSheet.getColumn(2).width = 50;
+  materialsSheet.getColumn(3).width = 15;
+  materialsSheet.getColumn(4).width = 12;
+  materialsSheet.getColumn(4).numFmt = '0';
+
+  const safeCompanyName = order.company_name.replace(/[^a-zA-Z0-9_\-\u0400-\u04ff]/g, '_');
+  const safeApplicantName = order.applicant_full_name.replace(/[^a-zA-Z0-9_\-\u0400-\u04ff]/g, '_');
+  const orderDate = new Date(order.created_at).toISOString().split('T')[0];
+  const fileName = `Zaiavka_${safeCompanyName}_${safeApplicantName}_${orderDate}.xlsx`;
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
   function getStatusBadgeColor(status: string) {
     const colors = {
