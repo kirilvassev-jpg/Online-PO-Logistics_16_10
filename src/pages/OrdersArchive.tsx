@@ -128,21 +128,35 @@ export function OrdersArchive({ onNavigateToCatalog }: OrdersArchiveProps) {
 
     const materialsSheet = workbook.addWorksheet('Материали');
 
-    materialsSheet.addRow(['Код BORA', 'Име', 'Мерна единица', 'Количество']);
+    materialsSheet.columns = [
+      { key: 'code', width: 15 },
+      { key: 'name', width: 50 },
+      { key: 'unit', width: 15 },
+      { key: 'quantity', width: 12 },
+    ];
 
-    order.items.forEach((item: OrderItem) => {
-      materialsSheet.addRow([
-        item.code,
-        item.name,
-        item.unit,
-        item.quantity,
-      ]);
+    materialsSheet.addTable({
+      name: 'tblMaterials',
+      ref: 'A1',
+      headerRow: true,
+      totalsRow: false,
+      style: {
+        theme: 'TableStyleMedium2',
+        showRowStripes: true,
+      },
+      columns: [
+        { name: 'Код BORA', filterButton: true },
+        { name: 'Име', filterButton: true },
+        { name: 'Мерна единица', filterButton: true },
+        { name: 'Количество', filterButton: true },
+      ],
+      rows: order.items.map((item: OrderItem) => [
+        item.code || '',
+        item.name || '',
+        item.unit || '',
+        typeof item.quantity === 'number' ? item.quantity : Number(item.quantity) || 0,
+      ]),
     });
-
-    materialsSheet.getColumn(1).width = 15;
-    materialsSheet.getColumn(2).width = 50;
-    materialsSheet.getColumn(3).width = 15;
-    materialsSheet.getColumn(4).width = 12;
 
     const safeCompanyName = order.company_name.replace(/[^a-zA-Z0-9_\-\u0400-\u04ff]/g, '_');
     const safeApplicantName = order.applicant_full_name.replace(/[^a-zA-Z0-9_\-\u0400-\u04ff]/g, '_');
