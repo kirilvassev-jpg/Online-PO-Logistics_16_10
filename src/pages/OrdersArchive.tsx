@@ -139,8 +139,7 @@ export function OrdersArchive({ onNavigateToCatalog }: OrdersArchiveProps) {
     Number(item.quantity ?? 0),
   ]);
 
-  // ВАЖНО: това създава ИСТИНСКА Excel Table (Table Design в Excel)
-  materialsSheet.addTable({
+  const table = materialsSheet.addTable({
     name: 'tblMaterials',
     ref: 'A1',
     headerRow: true,
@@ -155,8 +154,9 @@ export function OrdersArchive({ onNavigateToCatalog }: OrdersArchiveProps) {
       { name: 'Мерна единица' },
       { name: 'Количество' },
     ],
-    rows: tableRows,
+    rows: tableRows.length > 0 ? tableRows : [['', '', '', 0]],
   });
+  table.commit();
 
   // Форматиране
   materialsSheet.getColumn(1).width = 15;
