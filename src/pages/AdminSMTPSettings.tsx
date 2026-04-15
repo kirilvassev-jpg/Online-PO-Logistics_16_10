@@ -14,10 +14,10 @@ interface SMTPSettings {
 export default function AdminSMTPSettings() {
   const [settings, setSettings] = useState<SMTPSettings>({
     id: '',
-    smtp_host: 'smtp.office365.com',
+    smtp_host: '',
     smtp_port: '587',
-    smtp_user: 'orders_logistics@raicommerce.bg',
-    smtp_pass: 'mvkkzmkmlwxbsybc',
+    smtp_user: '',
+    smtp_pass: '',
     is_active: true,
   });
   const [loading, setLoading] = useState(true);

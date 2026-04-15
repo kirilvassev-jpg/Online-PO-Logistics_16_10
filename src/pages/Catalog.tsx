@@ -1,24 +1,3 @@
-/**
- * HARDCODED FILTER NORMALIZATION LOGIC
- * =====================================
- * This component implements strict, case-insensitive filtering with whitespace normalization.
- *
- * Column Names (HARDCODED):
- * - product.category_id (UUID reference to categories table)
- * - product.supplier (text field)
- * - product.manufacturer (text field)
- *
- * Filter Normalization Strategy:
- * 1. ALL filter values are converted: .toUpperCase().trim()
- * 2. ALL product field values are converted: .toUpperCase().trim()
- * 3. Comparison is exact match after normalization
- * 4. Empty/null values are treated as empty string ""
- *
- * Empty State Logic (Default Behavior):
- * - Filter is INACTIVE if: value is "", null, undefined, or "all"
- * - When INACTIVE: ALL products are shown (no filtering)
- * - When ACTIVE: Only products matching the normalized filter value are shown
- */
 import { useState, useEffect } from 'react';
 import { ShoppingCart, LogOut, User, Settings, Archive, Search } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -26,6 +5,7 @@ import { supabase, Product, CartItem, OrderDetails, Category } from '../lib/supa
 import { ProductCard } from '../components/ProductCard';
 import { CartDrawer } from '../components/CartDrawer';
 import { OrderForm } from '../components/OrderForm';
+import { ADMIN_EMAIL } from '../config';
 
 interface CatalogProps {
   onNavigateToAdmin: () => void;
@@ -35,15 +15,21 @@ interface CatalogProps {
   onNavigateToUsers: () => void;
 }
 
-const ADMIN_EMAIL = 'k.vassev@raicommerce.bg';
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://wcsdjfsohqanxcppcvvk.supabase.co';
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const CART_STORAGE_KEY = 'raicommerce_cart';
+
+function loadCartFromStorage(): CartItem[] {
+  try {
+    const raw = localStorage.getItem(CART_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as CartItem[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMTP, onNavigateToPassword, onNavigateToUsers }: CatalogProps) {
   const { user, profile, signOut } = useAuth();
 
-  // CRITICAL: Filter state initialized as EMPTY arrays []
-  // Data ONLY comes from loadFilters() API call to get-filters edge function
-  // NO hardcoded fallback data exists anywhere in the codebase
   const [categories, setCategories] = useState<Category[]>([]);
   const [suppliers, setSuppliers] = useState<string[]>([]);
   const [manufacturers, setManufacturers] = useState<string[]>([]);
@@ -52,7 +38,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
   const [selectedSupplier, setSelectedSupplier] = useState<string>('');
   const [selectedManufacturer, setSelectedManufacturer] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [cartItems, setCartItems] = useState<CartItem[]>(loadCartFromStorage);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
@@ -77,20 +63,16 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
   };
 
   useEffect(() => {
-    console.log('🚀 Catalog mounted - loading filters with aggressive cache busting');
     loadFilters();
   }, []);
 
   useEffect(() => {
-    console.log('📊 Filter state changed:', {
-      suppliers: suppliers.length,
-      manufacturers: manufacturers.length,
-      categories: categories.length,
-      suppliersArray: suppliers,
-      manufacturersArray: manufacturers,
-      categoriesArray: categories,
-    });
-  }, [suppliers, manufacturers, categories]);
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
+    } catch {
+      // localStorage quota или private mode — игнорираме
+    }
+  }, [cartItems]);
 
   useEffect(() => {
     const timeoutId = setTimeout(() => {
@@ -103,14 +85,6 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
   async function loadProducts() {
     try {
       setSearching(true);
-      console.log('🔍 Loading products with filters:', {
-        category: selectedCategory || '(none - showing all)',
-        supplier: selectedSupplier || '(none - showing all)',
-        manufacturer: selectedManufacturer || '(none - showing all)',
-        search: searchQuery || '(none)',
-      });
-      console.log('📋 Hardcoded column names: product.supplier, product.manufacturer, product.category_id');
-      console.log('🔧 Filter normalization: ALL values converted to UPPER + TRIM before comparison');
 
       let query = supabase
         .from('products')
@@ -118,7 +92,6 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
 
       if (isFilterActive(selectedCategory)) {
         query = query.eq('category_id', selectedCategory);
-        console.log(`🔍 Category filter active: ${selectedCategory}`);
       }
 
       if (searchQuery.trim()) {
@@ -132,37 +105,25 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
       if (error) throw error;
 
       let filteredData = data || [];
-      console.log(`📊 Initial query results: ${filteredData.length} products`);
 
       if (isFilterActive(selectedSupplier)) {
         const normalizedSupplierFilter = normalizeFilterValue(selectedSupplier);
-        console.log(`🔍 Supplier filter active: original="${selectedSupplier}" normalized="${normalizedSupplierFilter}"`);
 
-        const beforeCount = filteredData.length;
         filteredData = filteredData.filter(product => {
           const normalizedProductSupplier = normalizeFilterValue(product.supplier);
           return normalizedProductSupplier === normalizedSupplierFilter;
         });
-        console.log(`✅ Supplier filter applied: ${beforeCount} → ${filteredData.length} products`);
-      } else {
-        console.log(`⏭️ Supplier filter INACTIVE (value: "${selectedSupplier || 'empty'}"), showing all ${filteredData.length} products`);
       }
 
       if (isFilterActive(selectedManufacturer)) {
         const normalizedManufacturerFilter = normalizeFilterValue(selectedManufacturer);
-        console.log(`🔍 Manufacturer filter active: original="${selectedManufacturer}" normalized="${normalizedManufacturerFilter}"`);
 
-        const beforeCount = filteredData.length;
         filteredData = filteredData.filter(product => {
           const normalizedProductManufacturer = normalizeFilterValue(product.manufacturer);
           return normalizedProductManufacturer === normalizedManufacturerFilter;
         });
-        console.log(`✅ Manufacturer filter applied: ${beforeCount} → ${filteredData.length} products`);
-      } else {
-        console.log(`⏭️ Manufacturer filter INACTIVE (value: "${selectedManufacturer || 'empty'}"), showing all ${filteredData.length} products`);
       }
 
-      console.log(`📦 Final product count: ${filteredData.length}`);
       setFilteredProducts(filteredData);
     } catch (error) {
       console.error('Error loading products:', error);
@@ -173,18 +134,14 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
   }
 
   async function loadFilters() {
-    console.log('🔄 Loading filters with cache busting...');
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
-        console.warn('No session found, skipping filter load');
         return;
       }
 
       const cacheBuster = `cacheBuster=${Date.now()}`;
       const apiUrl = `${SUPABASE_URL}/functions/v1/get-filters?${cacheBuster}`;
-
-      console.log('📡 Fetching filters from:', apiUrl);
 
       const response = await fetch(apiUrl, {
         method: 'GET',
@@ -193,55 +150,19 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
         },
       });
 
-      console.log('📥 Response status:', response.status, response.statusText);
-
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('❌ Response error:', errorText);
+        console.error('Error loading filters:', errorText);
         throw new Error(errorText || 'Грешка при зареждане на филтрите');
       }
 
       const result = await response.json();
 
-      console.log('✅ Raw filters data from Supabase:', result);
-      console.log('📊 Filter counts:', {
-        suppliers: result.suppliers?.length || 0,
-        manufacturers: result.manufacturers?.length || 0,
-        categories: result.categories?.length || 0,
-        timestamp: result.timestamp,
-      });
-
-      if (result.suppliers && result.suppliers.length > 0) {
-        console.log('🏢 First 3 suppliers:', result.suppliers.slice(0, 3));
-      }
-      if (result.manufacturers && result.manufacturers.length > 0) {
-        console.log('🏭 First 3 manufacturers:', result.manufacturers.slice(0, 3));
-      }
-      if (result.categories && result.categories.length > 0) {
-        console.log('📁 First 3 categories:', result.categories.slice(0, 3));
-      }
-
-      const finalSuppliers = result.suppliers || [];
-      const finalManufacturers = result.manufacturers || [];
-      const finalCategories = result.categories || [];
-
-      console.log('🎯 Setting filter state:', {
-        suppliers: finalSuppliers.length,
-        manufacturers: finalManufacturers.length,
-        categories: finalCategories.length,
-      });
-
-      setSuppliers(finalSuppliers);
-      setManufacturers(finalManufacturers);
-      setCategories(finalCategories);
-
-      if (finalSuppliers.length === 0 && finalManufacturers.length === 0 && finalCategories.length === 0) {
-        console.warn('⚠️ ALL FILTERS ARE EMPTY - No data returned from API');
-      }
+      setSuppliers(result.suppliers || []);
+      setManufacturers(result.manufacturers || []);
+      setCategories(result.categories || []);
     } catch (error: any) {
-      console.error('❌ Error loading filters:', error);
-      console.error('❌ Error details:', error.message, error.stack);
-      console.warn('🧹 CLEARING ALL FILTERS - Setting to empty arrays []');
+      console.error('Error loading filters:', error);
       setSuppliers([]);
       setManufacturers([]);
       setCategories([]);

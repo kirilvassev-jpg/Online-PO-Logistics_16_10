@@ -2,13 +2,13 @@ import { useState, useEffect } from 'react';
 import { Plus, CreditCard as Edit2, Trash2, Save, X, Package, ArrowLeft, LogOut, User, Upload, AlertTriangle } from 'lucide-react';
 import { supabase, Product, Category } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
+import { ADMIN_EMAIL } from '../config';
 
 interface AdminProductsProps {
   onNavigateToCatalog: () => void;
 }
 
-const ADMIN_EMAIL = 'k.vassev@raicommerce.bg';
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://wcsdjfsohqanxcppcvvk.supabase.co';
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
 export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
   const { user, profile, signOut } = useAuth();

@@ -58,7 +58,7 @@ export function AdminUsers({ onNavigateBack }: { onNavigateBack: () => void }) {
     setInviteLoading(true);
 
     try {
-      const { data, error } = await supabase.functions.invoke("invite-user", {
+      const { error } = await supabase.functions.invoke("invite-user", {
         body: { email, role: "user" },
       });
 

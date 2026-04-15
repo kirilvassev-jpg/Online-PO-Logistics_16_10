@@ -3,8 +3,7 @@ import { ArrowLeft, LogOut, User, Download, RefreshCw, Search, Filter } from 'lu
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, Order, OrderItem } from '../lib/supabase';
 import ExcelJS from 'exceljs';
-
-const ADMIN_EMAIL = 'k.vassev@raicommerce.bg';
+import { ADMIN_EMAIL } from '../config';
 
 interface OrdersArchiveProps {
   onNavigateToCatalog: () => void;
