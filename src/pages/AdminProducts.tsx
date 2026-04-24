@@ -25,8 +25,6 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
     name: '',
     unit: '',
     category_id: '',
-    supplier: '',
-    manufacturer: '',
   });
 
   useEffect(() => {
@@ -73,7 +71,7 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
   }
 
   function resetForm() {
-    setFormData({ code_bora: '', name: '', unit: '', category_id: '', supplier: '', manufacturer: '' });
+    setFormData({ code_bora: '', name: '', unit: '', category_id: '' });
     setEditingId(null);
     setIsCreating(false);
   }
@@ -84,8 +82,6 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
       name: product.name,
       unit: product.unit,
       category_id: product.category_id || '',
-      supplier: product.supplier || '',
-      manufacturer: product.manufacturer || '',
     });
     setEditingId(product.id);
     setIsCreating(false);
@@ -108,8 +104,6 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
         name: formData.name,
         unit: formData.unit,
         category_id: formData.category_id || null,
-        supplier: formData.supplier || null,
-        manufacturer: formData.manufacturer || null,
       };
 
       if (editingId) {
@@ -535,30 +529,7 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
                 ))}
               </select>
             </div>
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Доставчик
-              </label>
-              <input
-                type="text"
-                value={formData.supplier}
-                onChange={(e) => setFormData({ ...formData, supplier: e.target.value })}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent transition"
-                placeholder="Име на доставчик"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-semibold text-gray-700 mb-2">
-                Производител
-              </label>
-              <input
-                type="text"
-                value={formData.manufacturer}
-                onChange={(e) => setFormData({ ...formData, manufacturer: e.target.value })}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent transition"
-                placeholder="Име на производител"
-              />
-            </div>
+
           </div>
           <div className="flex gap-3">
             <button

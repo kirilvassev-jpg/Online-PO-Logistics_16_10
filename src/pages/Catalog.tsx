@@ -31,12 +31,8 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
   const { user, profile, signOut } = useAuth();
 
   const [categories, setCategories] = useState<Category[]>([]);
-  const [suppliers, setSuppliers] = useState<string[]>([]);
-  const [manufacturers, setManufacturers] = useState<string[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
-  const [selectedSupplier, setSelectedSupplier] = useState<string>('');
-  const [selectedManufacturer, setSelectedManufacturer] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [cartItems, setCartItems] = useState<CartItem[]>(loadCartFromStorage);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -53,10 +49,6 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
     deliveryAddress: '',
     additionalNotes: '',
   });
-
-  const normalizeFilterValue = (value: string | null | undefined): string => {
-    return (value || '').toUpperCase().trim();
-  };
 
   const isFilterActive = (filterValue: string): boolean => {
     return !!(filterValue && filterValue !== 'all' && filterValue.trim() !== '');
@@ -80,7 +72,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
     }, 300);
 
     return () => clearTimeout(timeoutId);
-  }, [searchQuery, selectedCategory, selectedSupplier, selectedManufacturer]);
+  }, [searchQuery, selectedCategory]);
 
   async function loadProducts() {
     try {
@@ -104,27 +96,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
 
       if (error) throw error;
 
-      let filteredData = data || [];
-
-      if (isFilterActive(selectedSupplier)) {
-        const normalizedSupplierFilter = normalizeFilterValue(selectedSupplier);
-
-        filteredData = filteredData.filter(product => {
-          const normalizedProductSupplier = normalizeFilterValue(product.supplier);
-          return normalizedProductSupplier === normalizedSupplierFilter;
-        });
-      }
-
-      if (isFilterActive(selectedManufacturer)) {
-        const normalizedManufacturerFilter = normalizeFilterValue(selectedManufacturer);
-
-        filteredData = filteredData.filter(product => {
-          const normalizedProductManufacturer = normalizeFilterValue(product.manufacturer);
-          return normalizedProductManufacturer === normalizedManufacturerFilter;
-        });
-      }
-
-      setFilteredProducts(filteredData);
+      setFilteredProducts(data || []);
     } catch (error) {
       console.error('Error loading products:', error);
     } finally {
@@ -158,13 +130,9 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
 
       const result = await response.json();
 
-      setSuppliers(result.suppliers || []);
-      setManufacturers(result.manufacturers || []);
       setCategories(result.categories || []);
     } catch (error: any) {
       console.error('Error loading filters:', error);
-      setSuppliers([]);
-      setManufacturers([]);
       setCategories([]);
     }
   }
@@ -445,41 +413,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
                 </select>
               </div>
 
-              <div className="flex items-center gap-2">
-                <label className="text-sm font-semibold text-gray-700 whitespace-nowrap">
-                  Доставчик:
-                </label>
-                <select
-                  value={selectedSupplier}
-                  onChange={(e) => setSelectedSupplier(e.target.value)}
-                  className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent transition bg-white"
-                >
-                  <option value="">Всички</option>
-                  {suppliers.map((supplier) => (
-                    <option key={supplier} value={supplier}>
-                      {supplier}
-                    </option>
-                  ))}
-                </select>
-              </div>
 
-              <div className="flex items-center gap-2">
-                <label className="text-sm font-semibold text-gray-700 whitespace-nowrap">
-                  Производител:
-                </label>
-                <select
-                  value={selectedManufacturer}
-                  onChange={(e) => setSelectedManufacturer(e.target.value)}
-                  className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent transition bg-white"
-                >
-                  <option value="">Всички</option>
-                  {manufacturers.map((manufacturer) => (
-                    <option key={manufacturer} value={manufacturer}>
-                      {manufacturer}
-                    </option>
-                  ))}
-                </select>
-              </div>
             </div>
 
             <div className="relative max-w-2xl">

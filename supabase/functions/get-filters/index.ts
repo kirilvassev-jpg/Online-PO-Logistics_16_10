@@ -56,44 +56,19 @@ Deno.serve(async (req: Request) => {
     console.log('User:', user.email);
     console.log('Timestamp:', new Date().toISOString());
 
-    const [suppliersResult, manufacturersResult, categoriesResult] = await Promise.all([
-      supabaseClient.rpc('get_distinct_suppliers'),
-      supabaseClient.rpc('get_distinct_manufacturers'),
-      supabaseClient.rpc('get_distinct_categories'),
-    ]);
-
-    if (suppliersResult.error) {
-      console.error('❌ Suppliers error:', suppliersResult.error);
-      throw suppliersResult.error;
-    }
-
-    if (manufacturersResult.error) {
-      console.error('❌ Manufacturers error:', manufacturersResult.error);
-      throw manufacturersResult.error;
-    }
+    const categoriesResult = await supabaseClient.rpc('get_distinct_categories');
 
     if (categoriesResult.error) {
       console.error('❌ Categories error:', categoriesResult.error);
       throw categoriesResult.error;
     }
 
-    const suppliers = suppliersResult.data?.map((item: any) => item.supplier) || [];
-    const manufacturers = manufacturersResult.data?.map((item: any) => item.manufacturer) || [];
     const categories = categoriesResult.data || [];
 
     console.log('✅ Loaded filters:');
-    console.log('  Suppliers:', suppliers.length, suppliers.slice(0, 5));
-    console.log('  Manufacturers:', manufacturers.length, manufacturers.slice(0, 5));
     console.log('  Categories:', categories.length, categories.slice(0, 5));
-    console.log('📦 Full result object:', JSON.stringify({
-      suppliers: suppliers.slice(0, 3),
-      manufacturers: manufacturers.slice(0, 3),
-      categories: categories.slice(0, 3),
-    }, null, 2));
 
     const result = {
-      suppliers,
-      manufacturers,
       categories,
       timestamp: new Date().toISOString(),
     };

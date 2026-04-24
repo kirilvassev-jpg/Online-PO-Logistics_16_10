@@ -3,7 +3,7 @@ import ExcelJS from 'npm:exceljs@4';
 
 const ADMIN_EMAIL = 'k.vassev@raicommerce.bg';
 const BATCH_SIZE = 500;
-const REQUIRED_COLUMNS = ['Име', 'Мерна единица', 'Категория', 'Код - BORA'];
+const REQUIRED_COLUMNS = ['Продуктов код BORA', 'Наименование BORA'];
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -27,6 +27,8 @@ interface ProductRow {
   categoryName: string | null;
   supplier: string | null;
   manufacturer: string | null;
+  code_sv: string | null;
+  name_sv: string | null;
   rowNum: number;
 }
 
@@ -234,17 +236,15 @@ Deno.serve(async (req: Request) => {
     const normalizeHeader = (header: string) =>
       header.trim().toLowerCase().replace(/\s+/g, ' ');
 
-    const boraVariations = ['Код - BORA', 'код - bora', 'Код - Bora', 'КОД - BORA'];
-
     const codeBoraColumn = fileColumns.find(col =>
-      boraVariations.some(variant => normalizeHeader(col) === normalizeHeader(variant))
+      normalizeHeader(col) === normalizeHeader('Продуктов код BORA')
     );
 
     if (!codeBoraColumn) {
       return new Response(
         JSON.stringify({
-          error: `Липсва задължителната колона 'Код - BORA'. Проверете дали в Excel файла има колона с хедър 'Код - BORA' и дали тя съдържа стойности.`,
-          details: `Намерени колони: ${fileColumns.join(', ')}\n\n⚠️ Очакван хедър (не зависи от регистър):\n- 'Код - BORA'`
+          error: `Липсва задължителната колона 'Продуктов код BORA'. Проверете дали в Excel файла има колона с хедър 'Продуктов код BORA'.`,
+          details: `Намерени колони: ${fileColumns.join(', ')}\n\n⚠️ Очаквани хедъри:\n- 'Продуктов код BORA' (задължителен)\n- 'Наименование BORA' (задължителен)\n- 'Продуктов код СВ' (незадължителен)\n- 'Наименование СВ' (незадължителен)`
         }),
         {
           status: 400,
@@ -285,31 +285,34 @@ Deno.serve(async (req: Request) => {
       const rowNum = i + 2;
 
       const codeBora = row[codeBoraColumn];
-      const name = row['Име'] || row['име'] || row['Name'] || row['name'];
-      const unit = row['Мерна единица'] || row['мерна единица'] || row['Unit'] || row['unit'];
-      const categoryName = row['Категория'] || row['категория'] || row['Category'] || row['category'];
-      const supplier = row['Доставчик'] || row['доставчик'] || row['Supplier'] || row['supplier'];
-      const manufacturer = row['Производител'] || row['производител'] || row['Manufacturer'] || row['manufacturer'];
+      const nameBoraCol = fileColumns.find(c => normalizeHeader(c) === normalizeHeader('Наименование BORA'));
+      const nameBoraVal = nameBoraCol ? row[nameBoraCol] : undefined;
+      const codeSvCol = fileColumns.find(c => normalizeHeader(c) === normalizeHeader('Продуктов код СВ'));
+      const nameSvCol = fileColumns.find(c => normalizeHeader(c) === normalizeHeader('Наименование СВ'));
+      const codeSv = codeSvCol ? row[codeSvCol] : undefined;
+      const nameSv = nameSvCol ? row[nameSvCol] : undefined;
 
       if (!codeBora) {
         skipped++;
-        errorDetails.push(`Ред ${rowNum}: Липсва задължителен код BORA. Проверете дали има стойност в колоната 'Код - BORA'.`);
+        errorDetails.push(`Ред ${rowNum}: Липсва задължителен 'Продуктов код BORA'.`);
         continue;
       }
 
-      if (!name || !unit) {
+      if (!nameBoraVal) {
         skipped++;
-        errorDetails.push(`Ред ${rowNum}: Липсва задължителна информация (Име или Мерна единица)`);
+        errorDetails.push(`Ред ${rowNum}: Липсва задължително 'Наименование BORA'.`);
         continue;
       }
 
       validRows.push({
         code_bora: String(codeBora).trim(),
-        name: String(name).trim(),
-        unit: String(unit).trim(),
-        categoryName: categoryName ? String(categoryName).trim().toUpperCase() : null,
-        supplier: supplier ? String(supplier).trim().toUpperCase() : null,
-        manufacturer: manufacturer ? String(manufacturer).trim().toUpperCase() : null,
+        name: String(nameBoraVal).trim(),
+        unit: 'бр.',
+        categoryName: null,
+        supplier: null,
+        manufacturer: null,
+        code_sv: codeSv ? String(codeSv).trim() : null,
+        name_sv: nameSv ? String(nameSv).trim() : null,
         rowNum,
       });
     }
@@ -399,6 +402,8 @@ Deno.serve(async (req: Request) => {
             category_id: categoryId,
             supplier: productRow.supplier,
             manufacturer: productRow.manufacturer,
+            code_sv: productRow.code_sv,
+            name_sv: productRow.name_sv,
           });
         }
 

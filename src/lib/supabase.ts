@@ -38,8 +38,8 @@ export type Product = {
   name: string;
   unit: string;
   category_id: string | null;
-  supplier: string | null;
-  manufacturer: string | null;
+  code_sv: string | null;
+  name_sv: string | null;
   created_at: string;
 };
 
