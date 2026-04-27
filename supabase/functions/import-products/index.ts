@@ -3,7 +3,11 @@ import ExcelJS from 'npm:exceljs@4';
 
 const ADMIN_EMAIL = 'k.vassev@raicommerce.bg';
 const BATCH_SIZE = 500;
-const REQUIRED_COLUMNS = ['Продуктов код BORA', 'Наименование BORA'];
+// Приема и стар ("Код - BORA", "Име") и нов ("Продуктов код BORA", "Наименование BORA") формат
+const BORA_CODE_VARIANTS = ['продуктов код bora', 'код - bora', 'код bora'];
+const BORA_NAME_VARIANTS = ['наименование bora', 'наименование', 'ime', 'name', 'ime'];
+const SV_CODE_VARIANTS = ['продуктов код св', 'код - св', 'код св'];
+const SV_NAME_VARIANTS = ['наименование св'];
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -221,43 +225,23 @@ Deno.serve(async (req: Request) => {
     }
 
     const fileColumns = Object.keys(rows[0]);
-    const missingColumns: string[] = [];
-
-    for (const requiredCol of REQUIRED_COLUMNS) {
-      const hasColumn = fileColumns.some(col =>
-        col.toLowerCase().trim() === requiredCol.toLowerCase().trim()
-      );
-
-      if (!hasColumn) {
-        missingColumns.push(requiredCol);
-      }
-    }
 
     const normalizeHeader = (header: string) =>
       header.trim().toLowerCase().replace(/\s+/g, ' ');
 
-    const codeBoraColumn = fileColumns.find(col =>
-      normalizeHeader(col) === normalizeHeader('Продуктов код BORA')
-    );
+    const findCol = (variants: string[]) =>
+      fileColumns.find(col => variants.includes(normalizeHeader(col)));
 
-    if (!codeBoraColumn) {
+    const codeBoraColumn = findCol(BORA_CODE_VARIANTS);
+    const nameBoraColumn = findCol(BORA_NAME_VARIANTS);
+    const codeSvColumn   = findCol(SV_CODE_VARIANTS);
+    const nameSvColumn   = findCol(SV_NAME_VARIANTS);
+
+    if (!codeBoraColumn || !nameBoraColumn) {
       return new Response(
         JSON.stringify({
-          error: `Липсва задължителната колона 'Продуктов код BORA'. Проверете дали в Excel файла има колона с хедър 'Продуктов код BORA'.`,
-          details: `Намерени колони: ${fileColumns.join(', ')}\n\n⚠️ Очаквани хедъри:\n- 'Продуктов код BORA' (задължителен)\n- 'Наименование BORA' (задължителен)\n- 'Продуктов код СВ' (незадължителен)\n- 'Наименование СВ' (незадължителен)`
-        }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
-      );
-    }
-
-    if (missingColumns.length > 0) {
-      return new Response(
-        JSON.stringify({
-          error: `Excel файлът не съдържа задължителните колони: ${missingColumns.join(', ')}`,
-          details: `Очаквани: ${REQUIRED_COLUMNS.join(', ')}\nНамерени: ${fileColumns.join(', ')}`
+          error: `Липсва задължителна колона за BORA код или наименование.`,
+          details: `Намерени колони: ${fileColumns.join(', ')}\n\n⚠️ Поддържани хедъри:\n- За BORA код: 'Продуктов код BORA' или 'Код - BORA'\n- За BORA наим.: 'Наименование BORA' или 'Наименование' или 'Ime'\n- За СВ код: 'Продуктов код СВ' (незадължителен)\n- За СВ наим.: 'Наименование СВ' (незадължителен)`
         }),
         {
           status: 400,
@@ -284,13 +268,10 @@ Deno.serve(async (req: Request) => {
       const row = rows[i];
       const rowNum = i + 2;
 
-      const codeBora = row[codeBoraColumn];
-      const nameBoraCol = fileColumns.find(c => normalizeHeader(c) === normalizeHeader('Наименование BORA'));
-      const nameBoraVal = nameBoraCol ? row[nameBoraCol] : undefined;
-      const codeSvCol = fileColumns.find(c => normalizeHeader(c) === normalizeHeader('Продуктов код СВ'));
-      const nameSvCol = fileColumns.find(c => normalizeHeader(c) === normalizeHeader('Наименование СВ'));
-      const codeSv = codeSvCol ? row[codeSvCol] : undefined;
-      const nameSv = nameSvCol ? row[nameSvCol] : undefined;
+      const codeBora    = row[codeBoraColumn];
+      const nameBoraVal = row[nameBoraColumn];
+      const codeSv      = codeSvColumn ? row[codeSvColumn] : undefined;
+      const nameSv      = nameSvColumn ? row[nameSvColumn] : undefined;
 
       if (!codeBora) {
         skipped++;
@@ -400,8 +381,6 @@ Deno.serve(async (req: Request) => {
             name: productRow.name,
             unit: productRow.unit,
             category_id: categoryId,
-            supplier: productRow.supplier,
-            manufacturer: productRow.manufacturer,
             code_sv: productRow.code_sv,
             name_sv: productRow.name_sv,
           });
