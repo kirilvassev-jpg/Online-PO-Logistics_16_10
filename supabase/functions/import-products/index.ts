@@ -6,8 +6,9 @@ const BATCH_SIZE = 500;
 // Приема и стар ("Код - BORA", "Име") и нов ("Продуктов код BORA", "Наименование BORA") формат
 const BORA_CODE_VARIANTS = ['продуктов код bora', 'код - bora', 'код bora'];
 const BORA_NAME_VARIANTS = ['наименование bora', 'наименование', 'ime', 'name', 'ime'];
-const SV_CODE_VARIANTS = ['продуктов код св', 'код - св', 'код св'];
-const SV_NAME_VARIANTS = ['наименование св'];
+const SV_CODE_VARIANTS   = ['продуктов код св', 'код - св', 'код св'];
+const SV_NAME_VARIANTS   = ['наименование св'];
+const CATEGORY_VARIANTS  = ['категория', 'category'];
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -236,6 +237,7 @@ Deno.serve(async (req: Request) => {
     const nameBoraColumn = findCol(BORA_NAME_VARIANTS);
     const codeSvColumn   = findCol(SV_CODE_VARIANTS);
     const nameSvColumn   = findCol(SV_NAME_VARIANTS);
+    const categoryColumn = findCol(CATEGORY_VARIANTS);
 
     if (!codeBoraColumn || !nameBoraColumn) {
       return new Response(
@@ -272,6 +274,7 @@ Deno.serve(async (req: Request) => {
       const nameBoraVal = row[nameBoraColumn];
       const codeSv      = codeSvColumn ? row[codeSvColumn] : undefined;
       const nameSv      = nameSvColumn ? row[nameSvColumn] : undefined;
+      const categoryVal = categoryColumn ? row[categoryColumn] : undefined;
 
       if (!codeBora) {
         skipped++;
@@ -289,7 +292,7 @@ Deno.serve(async (req: Request) => {
         code_bora: String(codeBora).trim(),
         name: String(nameBoraVal).trim(),
         unit: 'бр.',
-        categoryName: null,
+        categoryName: categoryVal ? String(categoryVal).trim().toUpperCase() : null,
         supplier: null,
         manufacturer: null,
         code_sv: codeSv ? String(codeSv).trim() : null,
