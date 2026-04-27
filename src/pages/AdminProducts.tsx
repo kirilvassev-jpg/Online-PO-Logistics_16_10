@@ -555,8 +555,10 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
           <table className="w-full">
             <thead className="bg-primary text-white">
               <tr>
-                <th className="px-6 py-4 text-left text-sm font-semibold">Код</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold">Име</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold">Код BORA</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold">Наименование BORA</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold">Код СВ</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold">Наименование СВ</th>
                 <th className="px-6 py-4 text-left text-sm font-semibold">Мерна единица</th>
                 <th className="px-6 py-4 text-right text-sm font-semibold">Действия</th>
               </tr>
@@ -564,7 +566,7 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
             <tbody className="divide-y divide-gray-200">
               {products.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-6 py-12 text-center text-gray-500">
+                  <td colSpan={6} className="px-6 py-12 text-center text-gray-500">
                     Няма налични материали. Създайте първия материал.
                   </td>
                 </tr>
@@ -579,6 +581,12 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
                     </td>
                     <td className="px-6 py-4 text-sm text-primary font-semibold">
                       {product.name}
+                    </td>
+                    <td className="px-6 py-4 text-sm text-gray-700">
+                      {product.code_sv || '—'}
+                    </td>
+                    <td className="px-6 py-4 text-sm text-gray-700">
+                      {product.name_sv || '—'}
                     </td>
                     <td className="px-6 py-4 text-sm text-gray-700">
                       {product.unit}
