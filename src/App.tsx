@@ -1,14 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Login } from './pages/Login';
-import { ResetPassword } from './pages/ResetPassword';
 import { Catalog } from './pages/Catalog';
 import { AdminProducts } from './pages/AdminProducts';
 import { OrdersArchive } from './pages/OrdersArchive';
 import AdminSMTPSettings from './pages/AdminSMTPSettings';
 import AdminPassword from './pages/AdminPassword';
 import { AdminUsers } from './pages/AdminUsers';
-import { Invite } from './pages/Invite';
 
 function AppContent() {
   const { user, loading } = useAuth();
@@ -16,42 +14,6 @@ function AppContent() {
   const [currentPage, setCurrentPage] = useState<
     'catalog' | 'admin' | 'orders' | 'smtp' | 'password' | 'users'
   >('catalog');
-
-  const [currentHash, setCurrentHash] = useState(window.location.hash || '');
-
-  useEffect(() => {
-    const handleHashChange = () => {
-      setCurrentHash(window.location.hash || '');
-    };
-
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
-  }, []);
-
-  // Важно:
-  // - Supabase invite линковете често идват с type=invite и/или /invite,
-  //   и могат да съдържат access_token. Това НЕ е recovery.
-  // - Recovery е само type=recovery или /reset-password
-  const hash = currentHash || '';
-
-  const isInviteMode =
-    hash.startsWith('#/invite') ||
-    hash.includes('/invite') ||
-    hash.includes('type=invite');
-
-  const isRecoveryMode =
-    hash.startsWith('#/reset-password') ||
-    hash.includes('type=recovery');
-
-  // 1) Invite има приоритет пред Recovery (защото invite линкът може да съдържа access_token)
-  if (isInviteMode) {
-    return <Invite />;
-  }
-
-  // 2) Reset password само ако наистина е recovery/reset-password
-  if (isRecoveryMode) {
-    return <ResetPassword />;
-  }
 
   if (loading) {
     return (
