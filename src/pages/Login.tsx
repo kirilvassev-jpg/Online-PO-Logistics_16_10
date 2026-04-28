@@ -25,6 +25,15 @@ export function Login() {
   const [loading, setLoading] = useState(false);
 
   async function handleMicrosoftSignIn() {
+    // Clear any stale MSAL interaction state
+    Object.keys(sessionStorage)
+      .filter(k => k.startsWith('msal.'))
+      .forEach(k => sessionStorage.removeItem(k));
+    Object.keys(localStorage)
+      .filter(k => k.startsWith('msal.'))
+      .forEach(k => localStorage.removeItem(k));
+    msalInstance = null;
+
     setLoading(true);
     setError('');
     try {
