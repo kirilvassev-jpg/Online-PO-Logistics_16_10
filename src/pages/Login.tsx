@@ -17,6 +17,7 @@ export function Login() {
       options: {
         scopes: 'email profile User.Read',
         redirectTo: 'https://online-po-raicommerce-logistics.netlify.app',
+        skipBrowserRedirect: false,
       },
     });
 
