@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { PublicClientApplication } from '@azure/msal-browser';
 import { supabase } from '../lib/supabase';
 
@@ -19,8 +19,11 @@ const msalInstance = new PublicClientApplication(msalConfig);
 export function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const loginInProgress = useRef(false);
 
   async function handleMicrosoftSignIn() {
+    if (loginInProgress.current) return;
+    loginInProgress.current = true;
     setLoading(true);
     setError('');
     try {
@@ -45,6 +48,7 @@ export function Login() {
         setError(message || 'Грешка при вход с Microsoft');
       }
     } finally {
+      loginInProgress.current = false;
       setLoading(false);
     }
   }
