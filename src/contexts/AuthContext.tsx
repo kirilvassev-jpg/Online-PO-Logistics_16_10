@@ -53,7 +53,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .maybeSingle();
 
       if (error) throw error;
-      setProfile(data);
+
+      if (!data) {
+        // OAuth user with no profile yet — create one automatically
+        const { data: { user } } = await supabase.auth.getUser();
+        const email = user?.email || '';
+        const fullName = user?.user_metadata?.full_name || user?.user_metadata?.name || '';
+        const { data: newProfile, error: insertError } = await supabase
+          .from('profiles')
+          .insert({
+            id: userId,
+            email,
+            company_name: '',
+            contact_name: fullName,
+            phone: '',
+          })
+          .select()
+          .single();
+        if (!insertError) setProfile(newProfile);
+      } else {
+        setProfile(data);
+      }
     } catch (error) {
       console.error('Error loading profile:', error);
     } finally {
