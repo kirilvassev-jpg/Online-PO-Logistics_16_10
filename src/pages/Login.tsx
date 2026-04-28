@@ -1,10 +1,20 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 
 export function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const inProgress = useRef(false);
+
+  useEffect(() => {
+    // Clear stale MSAL state from previous testing
+    Object.keys(sessionStorage)
+      .filter(k => k.startsWith('msal.') || k.startsWith('msal|'))
+      .forEach(k => sessionStorage.removeItem(k));
+    Object.keys(localStorage)
+      .filter(k => k.startsWith('msal.') || k.startsWith('msal|'))
+      .forEach(k => localStorage.removeItem(k));
+  }, []);
 
   async function handleMicrosoftSignIn() {
     if (inProgress.current) return;
