@@ -43,8 +43,9 @@ export function Login() {
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
+      console.error('MSAL error:', err);
       if (!message.includes('user_cancelled') && !message.includes('popup_window_error')) {
-        setError('Грешка при вход с Microsoft');
+        setError(message || 'Грешка при вход с Microsoft');
       }
     } finally {
       setLoading(false);
