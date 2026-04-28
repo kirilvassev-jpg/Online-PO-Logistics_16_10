@@ -12,7 +12,7 @@ export function Login() {
       provider: 'azure',
       options: {
         scopes: 'email profile User.Read',
-        redirectTo: `${window.location.origin}/`,
+        redirectTo: 'https://online-po-raicommerce-logistics.netlify.app',
       },
     });
     if (error) {

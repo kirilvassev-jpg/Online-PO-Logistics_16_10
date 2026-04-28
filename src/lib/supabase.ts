@@ -11,7 +11,13 @@ if (!supabaseAnonKey) {
   throw new Error('VITE_SUPABASE_ANON_KEY is not defined');
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: {
+    detectSessionInUrl: true,
+    persistSession: true,
+    autoRefreshToken: true,
+  },
+});
 
 export const SUPABASE_URL = supabaseUrl;
 export const SUPABASE_KEY_PREFIX = (supabaseAnonKey || '').slice(0, 18);
