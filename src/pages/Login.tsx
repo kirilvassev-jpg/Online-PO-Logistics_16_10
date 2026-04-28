@@ -12,12 +12,12 @@ export function Login() {
     setLoading(true);
     setError('');
 
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'azure',
       options: {
         scopes: 'email profile User.Read',
         redirectTo: 'https://online-po-raicommerce-logistics.netlify.app',
-        skipBrowserRedirect: false,
+        skipBrowserRedirect: true,
       },
     });
 
@@ -25,6 +25,11 @@ export function Login() {
       setError(error.message || 'Грешка при вход с Microsoft');
       setLoading(false);
       inProgress.current = false;
+      return;
+    }
+
+    if (data.url) {
+      window.location.href = data.url;
     }
   }
 
