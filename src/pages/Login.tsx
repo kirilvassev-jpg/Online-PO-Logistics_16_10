@@ -15,6 +15,7 @@ async function getMsal() {
   if (!msalInstance) {
     msalInstance = new PublicClientApplication(msalConfig);
     await msalInstance.initialize();
+    await msalInstance.handleRedirectPromise();
   }
   return msalInstance;
 }
@@ -44,7 +45,11 @@ export function Login() {
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
       console.error('MSAL error:', err);
-      if (!message.includes('user_cancelled') && !message.includes('popup_window_error')) {
+      if (message.includes('interaction_in_progress')) {
+        // Reset instance and retry
+        msalInstance = null;
+        setError('Моля, презаредете страницата и опитайте отново.');
+      } else if (!message.includes('user_cancelled') && !message.includes('popup_window_error')) {
         setError(message || 'Грешка при вход с Microsoft');
       }
     } finally {
