@@ -10,7 +10,24 @@ export function Login() {
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
   const [isRecoveryMode, setIsRecoveryMode] = useState(false);
+  const [microsoftLoading, setMicrosoftLoading] = useState(false);
   const { signIn } = useAuth();
+
+  async function handleMicrosoftSignIn() {
+    setMicrosoftLoading(true);
+    setError('');
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'azure',
+      options: {
+        scopes: 'email profile User.Read',
+        redirectTo: `${window.location.origin}/`,
+      },
+    });
+    if (error) {
+      setError(error.message || 'Грешка при вход с Microsoft');
+      setMicrosoftLoading(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -162,6 +179,30 @@ export function Login() {
             </button>
           )}
         </form>
+
+        {!isRecoveryMode && (
+          <>
+            <div className="flex items-center my-6">
+              <div className="flex-1 border-t border-gray-200" />
+              <span className="mx-4 text-sm text-gray-400">или</span>
+              <div className="flex-1 border-t border-gray-200" />
+            </div>
+            <button
+              type="button"
+              onClick={handleMicrosoftSignIn}
+              disabled={microsoftLoading}
+              className="w-full flex items-center justify-center gap-3 border border-gray-300 bg-white text-gray-700 py-3 px-4 rounded-lg font-semibold hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-sm"
+            >
+              <svg width="20" height="20" viewBox="0 0 21 21" xmlns="http://www.w3.org/2000/svg">
+                <rect x="1" y="1" width="9" height="9" fill="#f25022"/>
+                <rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
+                <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
+                <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
+              </svg>
+              {microsoftLoading ? 'Пренасочване...' : 'Влез с Microsoft'}
+            </button>
+          </>
+        )}
 
       </div>
     </div>
