@@ -29,7 +29,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      console.log('Auth event:', event, 'User:', session?.user?.email ?? null);
       (() => {
         setUser(session?.user ?? null);
         if (session?.user) {
@@ -46,13 +47,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function loadProfile(userId: string) {
     try {
+      console.log('Loading profile for:', userId);
       const { data, error } = await supabase
         .from('profiles')
         .select('*')
         .eq('id', userId)
         .maybeSingle();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Profile load error:', error);
+        throw error;
+      }
+      console.log('Profile loaded:', data);
 
       if (!data) {
         // OAuth user with no profile yet — create one automatically
