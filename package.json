@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.app.json"
   },
   "dependencies": {
+    "@azure/msal-browser": "^5.8.0",
     "@supabase/supabase-js": "^2.57.4",
     "exceljs": "^4.4.0",
     "lucide-react": "^0.344.0",

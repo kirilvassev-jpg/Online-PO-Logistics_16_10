@@ -1,5 +1,23 @@
 import { useState } from 'react';
+import { PublicClientApplication } from '@azure/msal-browser';
 import { supabase } from '../lib/supabase';
+
+const msalConfig = {
+  auth: {
+    clientId: '8cb8b044-d527-41c2-9675-d13593dcece7',
+    authority: 'https://login.microsoftonline.com/0b822811-c53c-4f5e-9444-350c2fb3f935',
+    redirectUri: 'https://online-po-raicommerce-logistics.netlify.app',
+  },
+};
+
+let msalInstance: PublicClientApplication | null = null;
+async function getMsal() {
+  if (!msalInstance) {
+    msalInstance = new PublicClientApplication(msalConfig);
+    await msalInstance.initialize();
+  }
+  return msalInstance;
+}
 
 export function Login() {
   const [error, setError] = useState('');
@@ -8,15 +26,27 @@ export function Login() {
   async function handleMicrosoftSignIn() {
     setLoading(true);
     setError('');
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'azure',
-      options: {
-        scopes: 'email profile User.Read',
-        redirectTo: 'https://online-po-raicommerce-logistics.netlify.app',
-      },
-    });
-    if (error) {
-      setError(error.message || 'Грешка при вход с Microsoft');
+    try {
+      const instance = await getMsal();
+      const result = await instance.loginPopup({
+        scopes: ['openid', 'profile', 'email', 'User.Read'],
+      });
+
+      if (result?.idToken) {
+        const { error } = await supabase.auth.signInWithIdToken({
+          provider: 'azure',
+          token: result.idToken,
+        });
+        if (error) {
+          setError(error.message || 'Грешка при вход');
+        }
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (!message.includes('user_cancelled') && !message.includes('popup_window_error')) {
+        setError('Грешка при вход с Microsoft');
+      }
+    } finally {
       setLoading(false);
     }
   }
@@ -53,7 +83,7 @@ export function Login() {
             <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
             <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
           </svg>
-          {loading ? 'Пренасочване...' : 'Влез с Microsoft'}
+          {loading ? 'Влизане...' : 'Влез с Microsoft'}
         </button>
       </div>
     </div>
