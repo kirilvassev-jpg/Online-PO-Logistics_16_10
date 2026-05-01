@@ -38,6 +38,31 @@ export function OrderForm({ orderDetails, onChange }: OrderFormProps) {
             ДЕТАЙЛИ НА ЗАЯВКАТА
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="md:col-span-2">
+              <label htmlFor="direction" className="block text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
+                <Building2 className="w-4 h-4" />
+                Направление / Дружество *
+              </label>
+              <select
+                id="direction"
+                value={orderDetails.direction}
+                onChange={(e) => handleChange('direction', e.target.value)}
+                required
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent transition bg-white"
+              >
+                <option value="" disabled>Изберете направление...</option>
+                <option value="Администрация">Администрация</option>
+                <option value="Ар Си Дизайн">Ар Си Дизайн</option>
+                <option value="Инфраструктурно строителство">Инфраструктурно строителство</option>
+                <option value="ВиК Строителство и поддръжка">ВиК Строителство и поддръжка</option>
+                <option value="Безизкопни технологии">Безизкопни технологии</option>
+                <option value="Механизация и транспорт">Механизация и транспорт</option>
+                <option value="РаТек ООД">РаТек ООД</option>
+                <option value="Строителство на сгради и съоръжения">Строителство на сгради и съоръжения</option>
+                <option value="Стройкомерс Плевен">Стройкомерс Плевен</option>
+              </select>
+            </div>
+
             <div>
               <label htmlFor="applicantFullName" className="block text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
                 <User className="w-4 h-4" />

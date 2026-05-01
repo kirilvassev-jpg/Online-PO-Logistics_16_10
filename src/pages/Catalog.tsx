@@ -38,6 +38,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
   const [orderDetails, setOrderDetails] = useState<OrderDetails>({
+    direction: '',
     applicantFullName: '',
     applicantPosition: '',
     technicalContact: '',
@@ -168,7 +169,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
   }
 
   async function sendOrder() {
-    if (!orderDetails.applicantFullName || !orderDetails.applicantPosition || !orderDetails.technicalContact || !orderDetails.receivingContact || !orderDetails.projectNameOrNumber || !orderDetails.desiredDate || !orderDetails.deliveryAddress) {
+    if (!orderDetails.direction || !orderDetails.applicantFullName || !orderDetails.applicantPosition || !orderDetails.technicalContact || !orderDetails.receivingContact || !orderDetails.projectNameOrNumber || !orderDetails.desiredDate || !orderDetails.deliveryAddress) {
       alert('Моля, попълнете всички задължителни полета!');
       return;
     }
@@ -183,6 +184,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
         companyName: profile?.company_name || '',
         email: profile?.email || user?.email || '',
         phone: profile?.phone || '',
+        direction: orderDetails.direction,
         applicantFullName: orderDetails.applicantFullName,
         applicantPosition: orderDetails.applicantPosition,
         technicalContact: orderDetails.technicalContact,
@@ -260,6 +262,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
       alert(result.message || 'Заявката е изпратена успешно!');
       clearCart();
       setOrderDetails({
+        direction: '',
         applicantFullName: '',
         applicantPosition: '',
         technicalContact: '',

@@ -56,6 +56,7 @@ export type CartItem = Product & {
 };
 
 export type OrderDetails = {
+  direction: string;
   applicantFullName: string;
   applicantPosition: string;
   technicalContact: string;

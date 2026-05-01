@@ -21,6 +21,7 @@ interface OrderRequest {
   companyName: string;
   email: string;
   phone: string;
+  direction: string;
   applicantFullName: string;
   applicantPosition: string;
   technicalContact: string;
@@ -310,6 +311,7 @@ Deno.serve(async (req: Request) => {
     const companyName = orderRequest.companyName || 'Непозната фирма';
     const email = orderRequest.email || 'no-email@unknown.com';
     const phone = orderRequest.phone || 'Не е посочен';
+    const direction = orderRequest.direction || 'Не е посочено';
     const applicantFullName = orderRequest.applicantFullName || 'Не е посочен';
     const applicantPosition = orderRequest.applicantPosition || 'Не е посочена';
     const technicalContact = orderRequest.technicalContact || 'Не е посочен';
@@ -369,6 +371,7 @@ Deno.serve(async (req: Request) => {
       [],
       ['ДЕТАЙЛИ НА ЗАЯВКАТА'],
       [],
+      ['Направление / Дружество:', direction],
       ['Име и Фамилия на Заявителя:', applicantFullName],
       ['Длъжност на Заявителя:', applicantPosition],
       ['Лице за контакт (Технически въпроси):', technicalContact],
@@ -430,6 +433,7 @@ Deno.serve(async (req: Request) => {
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 ДЕТАЙЛИ НА ЗАЯВКАТА:
+Направление / Дружество: ${direction}
 Име и Фамилия на Заявителя: ${applicantFullName}
 Длъжност на Заявителя: ${applicantPosition}
 Лице за контакт (Технически въпроси): ${technicalContact}
