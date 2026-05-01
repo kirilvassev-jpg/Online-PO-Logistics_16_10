@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { User, AuthError } from '@supabase/supabase-js';
 import { supabase, Profile } from '../lib/supabase';
+import { ADMIN_EMAIL } from '../config';
 
 interface AuthContextType {
   user: User | null;
@@ -152,7 +153,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  const isAdmin = profile?.role === 'admin';
+  const isAdmin = profile?.role === 'admin' || user?.email === ADMIN_EMAIL || profile?.email === ADMIN_EMAIL;
 
   const value = {
     user,
