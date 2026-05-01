@@ -122,7 +122,54 @@ Supabase автоматично приема заявки от всички до
 
 ---
 
-## 📁 СТРУКТУРА НА ПРОЕКТА
+## � Azure AD Configuration
+
+### Необходими настройки за Microsoft OAuth вход
+
+#### 1. Azure Portal → App Registrations → RaicommerceLogistics → Authentication → Redirect URIs
+
+Добавете следния URI (тип **Web**):
+```
+https://wcsdjfsohqanxcppcvvk.supabase.co/auth/v1/callback
+```
+
+> ⚠️ Това е Supabase callback URL — **не** Netlify URL-ът на приложението.
+> Netlify URL-ът (`https://online-po-raicommerce-logistics.netlify.app`) се добавя само в Supabase Redirect URLs, **не** тук.
+
+#### 2. Azure Portal → App Registrations → RaicommerceLogistics → Authentication → Supported account types
+
+Трябва да е: **Single tenant — Raicommerce**
+
+#### 3. Azure Portal → App Registrations → RaicommerceLogistics → API permissions
+
+Необходими permissions (Microsoft Graph, Delegated):
+- `email`
+- `profile`
+- `User.Read`
+
+#### 4. Supabase Dashboard → Authentication → Providers → Azure
+
+| Поле | Стойност |
+|------|----------|
+| Azure enabled | ON |
+| Application (client) ID | от Azure → App Registration → Overview → Application (client) ID |
+| Secret Value | от Azure → Certificates & secrets → Client secrets → Value (не Secret ID!) |
+| Azure Tenant URL | `https://login.microsoftonline.com/<Tenant-ID>` (от Azure → Entra ID → Overview) |
+
+> ⚠️ При грешка `Unable to exchange external code`: проверете че Redirect URI в Azure е точно `https://wcsdjfsohqanxcppcvvk.supabase.co/auth/v1/callback` и Secret Value не е изтекъл.
+
+#### 5. Supabase Dashboard → Authentication → URL Configuration
+
+| Поле | Стойност |
+|------|----------|
+| Site URL | `https://online-po-raicommerce-logistics.netlify.app` |
+| Redirect URLs | `https://online-po-raicommerce-logistics.netlify.app/**` |
+
+> За локална разработка добавете и `http://localhost:5173/**` в Redirect URLs.
+
+---
+
+## �📁 СТРУКТУРА НА ПРОЕКТА
 
 Файловете включват:
 - `netlify.toml` - Конфигурация за Netlify
