@@ -5,7 +5,6 @@ import { supabase, Product, CartItem, OrderDetails, Category } from '../lib/supa
 import { ProductCard } from '../components/ProductCard';
 import { CartDrawer } from '../components/CartDrawer';
 import { OrderForm } from '../components/OrderForm';
-import { ADMIN_EMAIL } from '../config';
 
 interface CatalogProps {
   onNavigateToAdmin: () => void;
@@ -28,7 +27,7 @@ function loadCartFromStorage(): CartItem[] {
 }
 
 export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMTP, onNavigateToPassword, onNavigateToUsers }: CatalogProps) {
-  const { user, profile, signOut } = useAuth();
+  const { user, profile, signOut, isAdmin } = useAuth();
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
@@ -300,7 +299,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
             </div>
 
             <div className="flex items-center gap-4">
-              {user?.email === ADMIN_EMAIL && (
+              {isAdmin && (
                 <>
                   <button
                     onClick={onNavigateToAdmin}

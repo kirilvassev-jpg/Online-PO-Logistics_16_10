@@ -47,10 +47,14 @@
 1. В Netlify Dashboard → Site settings → Environment variables
 2. Добавете следните променливи:
 
+> ⚠️ **СИГУРНОСТ:** Заменете стойностите по-долу с реалните ви Supabase credentials. **Никога не commit-вайте реалните стойности в GitHub repository!** Добавяйте ги само чрез dashboard-а на Netlify/Vercel.
+
 ```
-VITE_SUPABASE_URL = https://wcsdjfsohqanxcppcvvk.supabase.co
-VITE_SUPABASE_ANON_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Indjc2RqZnNvaHFhbnhjcHBjdnZrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk0NDc3MDYsImV4cCI6MjA3NTAyMzcwNn0.PUZUlsQ13z3Jov_eRqeu1w7xoDseQ1fxVzNYcsjmaPo
+VITE_SUPABASE_URL = YOUR_SUPABASE_URL
+VITE_SUPABASE_ANON_KEY = YOUR_SUPABASE_ANON_KEY
 ```
+
+Намерете реалните стойности в: Supabase Dashboard → Project Settings → API
 
 3. Натиснете "Save" и след това "Trigger deploy" за да rebuild-не сайта
 
@@ -87,10 +91,14 @@ vercel
 1. Project Settings → Environment Variables
 2. Добавете следните променливи:
 
+> ⚠️ **СИГУРНОСТ:** Заменете стойностите по-долу с реалните ви Supabase credentials. **Никога не commit-вайте реалните стойности в GitHub repository!** Добавяйте ги само чрез Vercel Dashboard → Project Settings → Environment Variables.
+
 ```
-VITE_SUPABASE_URL = https://wcsdjfsohqanxcppcvvk.supabase.co
-VITE_SUPABASE_ANON_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Indjc2RqZnNvaHFhbnhjcHBjdnZrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk0NDc3MDYsImV4cCI6MjA3NTAyMzcwNn0.PUZUlsQ13z3Jov_eRqeu1w7xoDseQ1fxVzNYcsjmaPo
+VITE_SUPABASE_URL = YOUR_SUPABASE_URL
+VITE_SUPABASE_ANON_KEY = YOUR_SUPABASE_ANON_KEY
 ```
+
+Намерете реалните стойности в: Supabase Dashboard → Project Settings → API
 
 3. Redeploy проекта
 

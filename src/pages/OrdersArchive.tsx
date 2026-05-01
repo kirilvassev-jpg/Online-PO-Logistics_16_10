@@ -3,14 +3,13 @@ import { ArrowLeft, LogOut, User, Download, RefreshCw, Search, Filter } from 'lu
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, Order, OrderItem } from '../lib/supabase';
 import ExcelJS from 'exceljs';
-import { ADMIN_EMAIL } from '../config';
 
 interface OrdersArchiveProps {
   onNavigateToCatalog: () => void;
 }
 
 export function OrdersArchive({ onNavigateToCatalog }: OrdersArchiveProps) {
-  const { user, profile, signOut } = useAuth();
+  const { user, profile, signOut, isAdmin } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [filteredOrders, setFilteredOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -19,13 +18,13 @@ export function OrdersArchive({ onNavigateToCatalog }: OrdersArchiveProps) {
   const [changingStatusId, setChangingStatusId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (user?.email !== ADMIN_EMAIL) {
+    if (!isAdmin) {
       alert('Нямате права за достъп до тази страница.');
       onNavigateToCatalog();
       return;
     }
     loadOrders();
-  }, [user, onNavigateToCatalog]);
+  }, [isAdmin, onNavigateToCatalog]);
 
   useEffect(() => {
     applyFilters();
@@ -208,7 +207,7 @@ export function OrdersArchive({ onNavigateToCatalog }: OrdersArchiveProps) {
     return texts[status as keyof typeof texts] || status;
   }
 
-  if (!user || user.email !== ADMIN_EMAIL) {
+  if (!user || !isAdmin) {
     return null;
   }
 

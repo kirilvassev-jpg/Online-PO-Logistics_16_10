@@ -5,6 +5,7 @@ import { supabase, Profile } from '../lib/supabase';
 interface AuthContextType {
   user: User | null;
   profile: Profile | null;
+  isAdmin: boolean;
   loading: boolean;
   signUp: (email: string, password: string, profileData: Partial<Profile>) => Promise<{ error: AuthError | null }>;
   signIn: (email: string, password: string) => Promise<{ error: AuthError | null }>;
@@ -151,9 +152,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  const isAdmin = profile?.role === 'admin';
+
   const value = {
     user,
     profile,
+    isAdmin,
     loading,
     signUp,
     signIn,

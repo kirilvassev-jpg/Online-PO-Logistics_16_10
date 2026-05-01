@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { Plus, CreditCard as Edit2, Trash2, Save, X, Package, ArrowLeft, LogOut, User, Upload, AlertTriangle } from 'lucide-react';
 import { supabase, Product, Category } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
-import { ADMIN_EMAIL } from '../config';
 
 interface AdminProductsProps {
   onNavigateToCatalog: () => void;
@@ -11,7 +10,7 @@ interface AdminProductsProps {
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
 export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
-  const { user, profile, signOut } = useAuth();
+  const { user, profile, signOut, isAdmin } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -28,14 +27,14 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
   });
 
   useEffect(() => {
-    if (user?.email !== ADMIN_EMAIL) {
+    if (!isAdmin) {
       alert('Нямате права за достъп до тази страница.');
       onNavigateToCatalog();
       return;
     }
     loadProducts();
     loadCategories();
-  }, [user, onNavigateToCatalog]);
+  }, [isAdmin, onNavigateToCatalog]);
 
   async function loadProducts() {
     try {
@@ -369,7 +368,7 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
     }
   }
 
-  if (!user || user.email !== ADMIN_EMAIL) {
+  if (!user || !isAdmin) {
     return null;
   }
 
