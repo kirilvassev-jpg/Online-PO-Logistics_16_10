@@ -186,7 +186,39 @@ https://wcsdjfsohqanxcppcvvk.supabase.co/auth/v1/callback
 
 ---
 
-## 🔒 SECURITY ЗАБЕЛЕЖКИ
+## � Edge Function Environment Variables
+
+Supabase Edge Functions използват отделни environment variables, конфигурирани в **Supabase Dashboard → Project Settings → Edge Functions → Secrets** или чрез Supabase CLI:
+
+```bash
+supabase secrets set AZURE_TENANT_ID=your-value
+supabase secrets set AZURE_CLIENT_ID=your-value
+supabase secrets set AZURE_CLIENT_SECRET=your-value
+```
+
+### SharePoint интеграция (`sync-to-sharepoint`)
+
+Функцията записва всеки ред от заявката в SharePoint list `Materials_Requests_Lines` на сайта `https://raicommerce.sharepoint.com/sites/OrdersLogistics` чрез Microsoft Graph API (client credentials flow).
+
+| Променлива | Описание |
+|---|---|
+| `AZURE_TENANT_ID` | Directory (tenant) ID от Azure Portal → Entra ID → Overview |
+| `AZURE_CLIENT_ID` | Application (client) ID от Azure Portal → App Registrations → вашето приложение → Overview |
+| `AZURE_CLIENT_SECRET` | Client secret Value от Azure Portal → App Registrations → Certificates & secrets |
+
+#### Необходими стъпки в Azure Portal
+
+1. **App Registration** → **API permissions** → Add permission → **Microsoft Graph** → **Application permissions** → `Sites.ReadWrite.All` → Grant admin consent
+2. **App Registration** → **Certificates & secrets** → New client secret → копирайте **Value** (не Secret ID!)
+3. Уверете се, че `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` и `AZURE_CLIENT_SECRET` са добавени като Supabase Edge Function secrets
+
+> ⚠️ **НИКОГА** не commit-вайте тези стойности в Git. Добавяйте ги само чрез Supabase Dashboard или CLI.
+
+Шаблонът за всички edge function env vars се намира в `supabase/functions/.env.example`.
+
+---
+
+## �🔒 SECURITY ЗАБЕЛЕЖКИ
 
 ### ⚠️ ВАЖНО: .env файл
 **НИКОГА не commit-вайте `.env` файла в GitHub!**

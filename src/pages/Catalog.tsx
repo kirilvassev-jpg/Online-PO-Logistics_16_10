@@ -236,6 +236,34 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
         throw new Error(result.error || 'Грешка при изпращане на заявката');
       }
 
+      // Sync to SharePoint via Power Automate (fire-and-forget — does not block the order flow)
+      const sharepointPayload = {
+        materials: cartItems.map(item => ({
+          codeBora: item.code_bora || '',
+          name: item.name || '',
+          unit: item.unit || '',
+          qty: item.quantity,
+          codeSV: item.code_sv || '',
+          nameSV: item.name_sv || '',
+        })),
+        meta: {
+          company: profile?.company_name || '',
+          applicantFullName: orderDetails.applicantFullName,
+          direction: orderDetails.direction,
+          projectNameOrNumber: orderDetails.projectNameOrNumber,
+          desiredDate: orderDetails.desiredDate,
+          deliveryAddress: orderDetails.deliveryAddress,
+        },
+      };
+      fetch(`${SUPABASE_URL}/functions/v1/sync-to-sharepoint`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(sharepointPayload),
+      }).catch(e => console.warn('SharePoint sync failed:', e));
+
       if (result.excelFile && result.fileName) {
         const byteCharacters = atob(result.excelFile);
         const byteNumbers = new Array(byteCharacters.length);
