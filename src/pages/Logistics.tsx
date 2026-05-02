@@ -55,10 +55,15 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
         .select('*')
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Supabase error details:', JSON.stringify(error));
+        throw error;
+      }
+
+      console.log('Orders loaded:', data);
       setOrders(data || []);
-    } catch (error) {
-      console.error('Error loading orders:', error);
+    } catch (err) {
+      console.error('Full error:', JSON.stringify(err));
       alert('Грешка при зареждане на заявките');
     } finally {
       setLoading(false);
