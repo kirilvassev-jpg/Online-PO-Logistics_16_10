@@ -5,6 +5,14 @@ import { supabase, Order, OrderItem, OrderItemCheck } from '../lib/supabase';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
+const LOGISTICS_CONTACTS = [
+  { name: 'Димитрина Младенова', title: 'Експерт Логистика', phone: '+359 88 531 8186', email: 'd.mladenova@raicommerce.bg' },
+  { name: 'Кирил Васев', title: 'Директор Логистика', phone: '+359 88 644 32 75', email: 'k.vassev@raicommerce.bg' },
+  { name: 'Мария Козарева', title: 'Старши експерт Логистика', phone: '+359 88 531 8186', email: 'm.kozareva@raicommerce.bg' },
+  { name: 'Милен Медаров', title: 'Специалист Закупуване', phone: '+359 88 236 4794', email: 'mi.medarov@raicommerce.bg' },
+  { name: 'Николай Динчов', title: 'Мениджър доставки и складиране', phone: '+359 88 921 9093', email: 'n.dinchov@raicommerce.bg' },
+];
+
 interface LogisticsProps {
   onNavigateToCatalog: () => void;
 }
@@ -45,7 +53,6 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
   const [orderChecks, setOrderChecks] = useState<OrderItemCheck[]>([]);
   const [currentStatus, setCurrentStatus] = useState<string>('');
   const [savingStatus, setSavingStatus] = useState(false);
-  const [supplierName, setSupplierName] = useState('');
   const [generatingExcel, setGeneratingExcel] = useState(false);
   const [showPoModal, setShowPoModal] = useState(false);
 
@@ -55,14 +62,23 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
   const [poSupplierEmail, setPoSupplierEmail] = useState('');
   const [poSupplierCompany, setPoSupplierCompany] = useState('');
   const [poSupplierRef, setPoSupplierRef] = useState('');
-  const [poLogisticsContact, setPoLogisticsContact] = useState('');
+  const [poLogisticsIndex, setPoLogisticsIndex] = useState<number>(0);
   const [poLogisticsPhone, setPoLogisticsPhone] = useState('');
   const [poLogisticsEmail, setPoLogisticsEmail] = useState('');
 
+  function selectLogisticsContact(idx: number) {
+    setPoLogisticsIndex(idx);
+    setPoLogisticsPhone(LOGISTICS_CONTACTS[idx].phone);
+    setPoLogisticsEmail(LOGISTICS_CONTACTS[idx].email);
+  }
+
   // Initialise logistics fields from current user when modal opens
   function openPoModal() {
-    setPoLogisticsContact(profile?.contact_name || '');
-    setPoLogisticsEmail(user?.email || '');
+    const matchIdx = LOGISTICS_CONTACTS.findIndex(c => c.email === user?.email);
+    const idx = matchIdx >= 0 ? matchIdx : 0;
+    setPoLogisticsIndex(idx);
+    setPoLogisticsPhone(LOGISTICS_CONTACTS[idx].phone);
+    setPoLogisticsEmail(LOGISTICS_CONTACTS[idx].email);
     setShowPoModal(true);
   }
 
@@ -209,7 +225,8 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
         supplier_email: poSupplierEmail,
         supplier_company: poSupplierCompany,
         supplier_ref: poSupplierRef,
-        logistics_contact: poLogisticsContact,
+        logistics_contact: LOGISTICS_CONTACTS[poLogisticsIndex].name,
+        logistics_title: LOGISTICS_CONTACTS[poLogisticsIndex].title,
         logistics_phone: poLogisticsPhone,
         logistics_email: poLogisticsEmail,
         items: checkedItems.map((item: OrderItem) => ({
@@ -516,13 +533,15 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
                     <h3 className="font-bold text-gray-700 text-sm uppercase tracking-wide border-b pb-1">От (Логистика)</h3>
                     <div>
                       <label className="block text-xs font-semibold text-gray-600 mb-1">Служител Логистика</label>
-                      <input
-                        type="text"
-                        value={poLogisticsContact}
-                        onChange={e => setPoLogisticsContact(e.target.value)}
-                        placeholder="Вашето име"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent focus:border-transparent"
-                      />
+                      <select
+                        value={poLogisticsIndex}
+                        onChange={e => selectLogisticsContact(Number(e.target.value))}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent focus:border-transparent bg-white"
+                      >
+                        {LOGISTICS_CONTACTS.map((c, i) => (
+                          <option key={i} value={i}>{c.name} — {c.title}</option>
+                        ))}
+                      </select>
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-gray-600 mb-1">Тел.:</label>
@@ -603,8 +622,8 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
                     <p className="pt-1">Моля за потвърждение на поръчката по позиции.</p>
                     <p>Благодарим предварително!</p>
                     <p className="pt-1">С уважение,</p>
-                    <p>{poLogisticsContact || '[Служител Логистика]'}</p>
-                    <p>Експерт Логистика</p>
+                    <p>{LOGISTICS_CONTACTS[poLogisticsIndex].name}</p>
+                    <p>{LOGISTICS_CONTACTS[poLogisticsIndex].title}</p>
                   </div>
                 </div>
               </div>

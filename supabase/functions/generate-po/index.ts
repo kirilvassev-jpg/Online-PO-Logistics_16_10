@@ -22,6 +22,7 @@ interface PORequest {
   supplier_company: string;
   supplier_ref: string;
   logistics_contact: string;
+  logistics_title: string;
   logistics_phone: string;
   logistics_email: string;
   items: POItem[];
@@ -93,7 +94,7 @@ Deno.serve(async (req) => {
     const {
       order_id,
       supplier_contact, supplier_phone, supplier_email, supplier_company, supplier_ref,
-      logistics_contact, logistics_phone, logistics_email,
+      logistics_contact, logistics_title, logistics_phone, logistics_email,
       items, delivery_address, desired_date,
     } = poReq;
 
@@ -278,7 +279,7 @@ Deno.serve(async (req) => {
       '',
       'С уважение,',
       logistics_contact || 'Експерт Логистика',
-      'Експерт Логистика',
+      logistics_title || 'Експерт Логистика',
     ];
 
     for (const line of footerLines) {
