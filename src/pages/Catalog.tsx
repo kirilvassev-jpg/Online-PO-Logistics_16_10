@@ -264,6 +264,37 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
         body: JSON.stringify(sharepointPayload),
       }).catch(e => console.warn('SharePoint sync failed:', e));
 
+      // Send each cart item to Power Automate webhook (fire-and-forget)
+      const flowUrl = import.meta.env.VITE_FLOW_SHAREPOINT_PO_URL;
+      if (flowUrl) {
+        const orderDate = new Date().toISOString();
+        cartItems.forEach(item => {
+          try {
+            fetch(flowUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-api-key': import.meta.env.VITE_FLOW_SHAREPOINT_API_KEY },
+              body: JSON.stringify({
+                orderDate,
+                company: profile?.company_name || '',
+                direction: orderDetails.direction,
+                applicant: orderDetails.applicantFullName,
+                projectNameOrNumber: orderDetails.projectNameOrNumber,
+                desiredDate: orderDetails.desiredDate,
+                deliveryAddress: orderDetails.deliveryAddress,
+                codeBORA: item.code_bora || '',
+                materialName: item.name || '',
+                unit: item.unit || '',
+                quantity: item.quantity,
+                codeSV: item.code_sv || '',
+                nameSV: item.name_sv || '',
+              }),
+            }).catch(e => console.warn('Power Automate webhook failed:', e));
+          } catch (e) {
+            console.warn('Power Automate webhook error:', e);
+          }
+        });
+      }
+
       if (result.excelFile && result.fileName) {
         const byteCharacters = atob(result.excelFile);
         const byteNumbers = new Array(byteCharacters.length);
