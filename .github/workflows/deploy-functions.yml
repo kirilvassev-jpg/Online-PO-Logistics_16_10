@@ -27,5 +27,6 @@ jobs:
           supabase functions deploy export-request --project-ref wcsdjfsohqanxcppcvvk
           supabase functions deploy reset-admin-password --project-ref wcsdjfsohqanxcppcvvk
           supabase functions deploy restricted-signup --project-ref wcsdjfsohqanxcppcvvk
+          supabase functions deploy sync-to-sharepoint --project-ref wcsdjfsohqanxcppcvvk
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
