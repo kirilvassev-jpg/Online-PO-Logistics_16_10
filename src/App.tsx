@@ -7,12 +7,13 @@ import { OrdersArchive } from './pages/OrdersArchive';
 import AdminSMTPSettings from './pages/AdminSMTPSettings';
 import AdminPassword from './pages/AdminPassword';
 import { AdminUsers } from './pages/AdminUsers';
+import { Logistics } from './pages/Logistics';
 
 function AppContent() {
   const { user, loading } = useAuth();
 
   const [currentPage, setCurrentPage] = useState<
-    'catalog' | 'admin' | 'orders' | 'smtp' | 'password' | 'users'
+    'catalog' | 'admin' | 'orders' | 'smtp' | 'password' | 'users' | 'logistics'
   >('catalog');
 
   if (loading) {
@@ -38,8 +39,13 @@ function AppContent() {
         onNavigateToSMTP={() => setCurrentPage('smtp')}
         onNavigateToPassword={() => setCurrentPage('password')}
         onNavigateToUsers={() => setCurrentPage('users')}
+        onNavigateToLogistics={() => setCurrentPage('logistics')}
       />
     );
+  }
+
+  if (currentPage === 'logistics') {
+    return <Logistics onNavigateToCatalog={() => setCurrentPage('catalog')} />;
   }
 
   if (currentPage === 'admin') {
@@ -63,7 +69,7 @@ function AppContent() {
   }
 
   // fallback
-  return <Catalog onNavigateToAdmin={() => setCurrentPage('admin')} onNavigateToOrders={() => setCurrentPage('orders')} onNavigateToSMTP={() => setCurrentPage('smtp')} onNavigateToPassword={() => setCurrentPage('password')} onNavigateToUsers={() => setCurrentPage('users')} />;
+  return <Catalog onNavigateToAdmin={() => setCurrentPage('admin')} onNavigateToOrders={() => setCurrentPage('orders')} onNavigateToSMTP={() => setCurrentPage('smtp')} onNavigateToPassword={() => setCurrentPage('password')} onNavigateToUsers={() => setCurrentPage('users')} onNavigateToLogistics={() => setCurrentPage('logistics')} />;
 }
 
 function App() {

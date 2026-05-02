@@ -7,6 +7,7 @@ interface AuthContextType {
   user: User | null;
   profile: Profile | null;
   isAdmin: boolean;
+  isLogistics: boolean;
   loading: boolean;
   signUp: (email: string, password: string, profileData: Partial<Profile>) => Promise<{ error: AuthError | null }>;
   signIn: (email: string, password: string) => Promise<{ error: AuthError | null }>;
@@ -154,11 +155,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const isAdmin = profile?.role === 'admin' || user?.email === ADMIN_EMAIL || profile?.email === ADMIN_EMAIL;
+  const isLogistics = profile?.role === 'logistics' || isAdmin;
 
   const value = {
     user,
     profile,
     isAdmin,
+    isLogistics,
     loading,
     signUp,
     signIn,

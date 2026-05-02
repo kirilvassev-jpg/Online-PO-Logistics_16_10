@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ShoppingCart, LogOut, User, Settings, Archive, Search } from 'lucide-react';
+import { ShoppingCart, LogOut, User, Settings, Archive, Search, Truck } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, Product, CartItem, OrderDetails, Category } from '../lib/supabase';
 import { ProductCard } from '../components/ProductCard';
@@ -12,6 +12,7 @@ interface CatalogProps {
   onNavigateToSMTP?: () => void;
   onNavigateToPassword?: () => void;
   onNavigateToUsers: () => void;
+  onNavigateToLogistics?: () => void;
 }
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -26,8 +27,8 @@ function loadCartFromStorage(): CartItem[] {
   }
 }
 
-export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMTP, onNavigateToPassword, onNavigateToUsers }: CatalogProps) {
-  const { user, profile, signOut, isAdmin } = useAuth();
+export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMTP, onNavigateToPassword, onNavigateToUsers, onNavigateToLogistics }: CatalogProps) {
+  const { user, profile, signOut, isAdmin, isLogistics } = useAuth();
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
@@ -412,6 +413,16 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
                     </button>
                   )}
                 </>
+              )}
+              {isLogistics && onNavigateToLogistics && (
+                <button
+                  onClick={onNavigateToLogistics}
+                  className="bg-white/10 text-white px-4 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-2"
+                  title="Логистика"
+                >
+                  <Truck className="w-5 h-5" />
+                  Логистика
+                </button>
               )}
               <button
                 onClick={() => setIsCartOpen(true)}

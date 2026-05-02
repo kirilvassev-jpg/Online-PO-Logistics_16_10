@@ -29,7 +29,7 @@ export type Profile = {
   contact_name: string;
   phone: string;
   email: string;
-  role: 'admin' | 'user';
+  role: 'admin' | 'user' | 'logistics';
   created_at: string;
   updated_at: string;
 };
