@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { ArrowLeft, ArrowRight, LogOut, User, Download, Save, RefreshCw } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { supabase, Order, OrderItem } from '../lib/supabase';
+import { supabase, Order, OrderItem, OrderItemCheck } from '../lib/supabase';
 import ExcelJS from 'exceljs';
 
 interface LogisticsProps {
@@ -29,12 +29,19 @@ interface ItemState {
   inStock: boolean;
 }
 
+const WAREHOUSE_STATUS_COLORS: Record<string, string> = {
+  'Непроверено': 'bg-gray-100 text-gray-500',
+  'Налично в склада': 'bg-green-100 text-green-700',
+  'За поръчка': 'bg-red-100 text-red-700',
+};
+
 export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
   const { user, profile, signOut, isLogistics } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [itemStates, setItemStates] = useState<Record<number, ItemState>>({});
+  const [orderChecks, setOrderChecks] = useState<OrderItemCheck[]>([]);
   const [currentStatus, setCurrentStatus] = useState<string>('');
   const [savingStatus, setSavingStatus] = useState(false);
 
@@ -79,11 +86,18 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
     });
     setItemStates(states);
     setCurrentStatus(mapStatusToLogistics(order.status));
+    // Load warehouse checks for this order
+    supabase
+      .from('order_item_checks')
+      .select('*')
+      .eq('order_id', order.id)
+      .then(({ data }) => setOrderChecks((data || []) as OrderItemCheck[]));
   }
 
   function closeOrder() {
     setSelectedOrder(null);
     setItemStates({});
+    setOrderChecks([]);
   }
 
   function mapStatusToLogistics(status: string): LogisticsStatus {
@@ -144,10 +158,22 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
   async function handleGenerateExcel() {
     if (!selectedOrder) return;
     const items = selectedOrder.items || [];
-    const checkedItems = items.filter((_: OrderItem, idx: number) => itemStates[idx]?.toOrder);
+
+    // Filter: if warehouse checks exist, use only "За поръчка" items;
+    // otherwise fall back to the "За заявяване" checkbox
+    const hasChecks = orderChecks.length > 0;
+    const checkedItems = items.filter((_: OrderItem, idx: number) => {
+      if (hasChecks) {
+        const check = orderChecks.find(c => c.item_index === idx);
+        return check?.warehouse_status === 'За поръчка';
+      }
+      return itemStates[idx]?.toOrder;
+    });
 
     if (checkedItems.length === 0) {
-      alert('Няма маркирани материали за заявяване.');
+      alert(hasChecks
+        ? 'Няма материали със статус "За поръчка" от склада.'
+        : 'Няма маркирани материали за заявяване.');
       return;
     }
 
@@ -331,6 +357,21 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
             </button>
           </div>
 
+          {/* Warehouse summary */}
+          {orderChecks.length > 0 && (() => {
+            const available = orderChecks.filter(c => c.warehouse_status === 'Налично в склада').length;
+            const toOrder = orderChecks.filter(c => c.warehouse_status === 'За поръчка').length;
+            const unchecked = items.length - orderChecks.filter(c => c.warehouse_status !== 'Непроверено').length;
+            return (
+              <div className="bg-white rounded-xl shadow p-4 flex flex-wrap gap-4 items-center">
+                <span className="text-sm font-semibold text-gray-600">Склад:</span>
+                <span className="px-3 py-1 rounded-full text-sm font-semibold bg-green-100 text-green-700">{available} налични</span>
+                <span className="px-3 py-1 rounded-full text-sm font-semibold bg-red-100 text-red-700">{toOrder} за поръчка</span>
+                <span className="px-3 py-1 rounded-full text-sm font-semibold bg-gray-100 text-gray-500">{unchecked} непроверени</span>
+              </div>
+            );
+          })()}
+
           {/* Materials table */}
           <div className="bg-white rounded-xl shadow overflow-hidden">
             <div className="px-6 py-4 border-b border-gray-200">
@@ -341,7 +382,7 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
                 <thead className="bg-gray-50">
                   <tr>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">За заявяване</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Налично в склада</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Статус склад</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Код</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Наименование</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Мерна единица</th>
@@ -349,42 +390,38 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {items.map((item: OrderItem, idx: number) => (
-                    <tr key={idx} className={itemStates[idx]?.toOrder ? '' : 'opacity-50'}>
-                      <td className="px-4 py-3 text-center">
-                        <input
-                          type="checkbox"
-                          checked={itemStates[idx]?.toOrder ?? true}
-                          onChange={e =>
-                            setItemStates(prev => ({
-                              ...prev,
-                              [idx]: { ...prev[idx], toOrder: e.target.checked },
-                            }))
-                          }
-                          className="w-4 h-4 accent-accent cursor-pointer"
-                        />
-                      </td>
-                      <td className="px-4 py-3 text-center">
-                        <input
-                          type="checkbox"
-                          checked={itemStates[idx]?.inStock ?? false}
-                          onChange={e =>
-                            setItemStates(prev => ({
-                              ...prev,
-                              [idx]: { ...prev[idx], inStock: e.target.checked },
-                            }))
-                          }
-                          className="w-4 h-4 accent-accent cursor-pointer"
-                        />
-                      </td>
-                      <td className="px-4 py-3 font-mono text-gray-700">
-                        {(item as any).code || (item as any).code_bora || '—'}
-                      </td>
-                      <td className="px-4 py-3 text-gray-800">{item.name}</td>
-                      <td className="px-4 py-3 text-gray-600">{item.unit}</td>
-                      <td className="px-4 py-3 text-right font-semibold text-gray-800">{item.quantity}</td>
-                    </tr>
-                  ))}
+                  {items.map((item: OrderItem, idx: number) => {
+                    const check = orderChecks.find(c => c.item_index === idx);
+                    const warehouseStatus = check?.warehouse_status || 'Непроверено';
+                    return (
+                      <tr key={idx} className={itemStates[idx]?.toOrder ? '' : 'opacity-50'}>
+                        <td className="px-4 py-3 text-center">
+                          <input
+                            type="checkbox"
+                            checked={itemStates[idx]?.toOrder ?? true}
+                            onChange={e =>
+                              setItemStates(prev => ({
+                                ...prev,
+                                [idx]: { ...prev[idx], toOrder: e.target.checked },
+                              }))
+                            }
+                            className="w-4 h-4 accent-accent cursor-pointer"
+                          />
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className={`px-2 py-1 rounded-full text-xs font-semibold ${WAREHOUSE_STATUS_COLORS[warehouseStatus] || 'bg-gray-100 text-gray-500'}`}>
+                            {warehouseStatus}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 font-mono text-gray-700">
+                          {(item as any).code || (item as any).code_bora || '—'}
+                        </td>
+                        <td className="px-4 py-3 text-gray-800">{item.name}</td>
+                        <td className="px-4 py-3 text-gray-600">{item.unit}</td>
+                        <td className="px-4 py-3 text-right font-semibold text-gray-800">{item.quantity}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

@@ -29,7 +29,7 @@ export type Profile = {
   contact_name: string;
   phone: string;
   email: string;
-  role: 'admin' | 'user' | 'logistics';
+  role: 'admin' | 'user' | 'logistics' | 'warehouse';
   created_at: string;
   updated_at: string;
 };
@@ -49,6 +49,18 @@ export type Product = {
   code_sv: string | null;
   name_sv: string | null;
   created_at: string;
+};
+
+export type OrderItemCheck = {
+  id: string;
+  order_id: string;
+  item_index: number;
+  item_code: string;
+  warehouse_status: 'Непроверено' | 'Налично в склада' | 'За поръчка';
+  checked_by: string | null;
+  checked_at: string | null;
+  created_at: string;
+  updated_at: string;
 };
 
 export type CartItem = Product & {
