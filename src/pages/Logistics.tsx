@@ -63,22 +63,25 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
   const [poSupplierCompany, setPoSupplierCompany] = useState('');
   const [poSupplierRef, setPoSupplierRef] = useState('');
   const [poLogisticsIndex, setPoLogisticsIndex] = useState<number>(0);
+  const [poLogisticsContact, setPoLogisticsContact] = useState('');
+  const [poLogisticsTitle, setPoLogisticsTitle] = useState('');
   const [poLogisticsPhone, setPoLogisticsPhone] = useState('');
   const [poLogisticsEmail, setPoLogisticsEmail] = useState('');
 
   function selectLogisticsContact(idx: number) {
+    const c = LOGISTICS_CONTACTS[idx];
     setPoLogisticsIndex(idx);
-    setPoLogisticsPhone(LOGISTICS_CONTACTS[idx].phone);
-    setPoLogisticsEmail(LOGISTICS_CONTACTS[idx].email);
+    setPoLogisticsContact(c.name);
+    setPoLogisticsTitle(c.title);
+    setPoLogisticsPhone(c.phone);
+    setPoLogisticsEmail(c.email);
   }
 
   // Initialise logistics fields from current user when modal opens
   function openPoModal() {
     const matchIdx = LOGISTICS_CONTACTS.findIndex(c => c.email === user?.email);
     const idx = matchIdx >= 0 ? matchIdx : 0;
-    setPoLogisticsIndex(idx);
-    setPoLogisticsPhone(LOGISTICS_CONTACTS[idx].phone);
-    setPoLogisticsEmail(LOGISTICS_CONTACTS[idx].email);
+    selectLogisticsContact(idx);
     setShowPoModal(true);
   }
 
@@ -225,8 +228,8 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
         supplier_email: poSupplierEmail,
         supplier_company: poSupplierCompany,
         supplier_ref: poSupplierRef,
-        logistics_contact: LOGISTICS_CONTACTS[poLogisticsIndex].name,
-        logistics_title: LOGISTICS_CONTACTS[poLogisticsIndex].title,
+        logistics_contact: poLogisticsContact,
+        logistics_title: poLogisticsTitle,
         logistics_phone: poLogisticsPhone,
         logistics_email: poLogisticsEmail,
         items: checkedItems.map((item: OrderItem) => ({
@@ -622,8 +625,8 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
                     <p className="pt-1">Моля за потвърждение на поръчката по позиции.</p>
                     <p>Благодарим предварително!</p>
                     <p className="pt-1">С уважение,</p>
-                    <p>{LOGISTICS_CONTACTS[poLogisticsIndex].name}</p>
-                    <p>{LOGISTICS_CONTACTS[poLogisticsIndex].title}</p>
+                    <p>{poLogisticsContact || '[Служител Логистика]'}</p>
+                    <p>{poLogisticsTitle}</p>
                   </div>
                 </div>
               </div>
