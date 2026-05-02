@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { ArrowLeft, ArrowRight, LogOut, User, Download, Save, RefreshCw } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, Order, OrderItem, OrderItemCheck } from '../lib/supabase';
-import ExcelJS from 'exceljs';
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
 interface LogisticsProps {
   onNavigateToCatalog: () => void;
@@ -44,6 +45,8 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
   const [orderChecks, setOrderChecks] = useState<OrderItemCheck[]>([]);
   const [currentStatus, setCurrentStatus] = useState<string>('');
   const [savingStatus, setSavingStatus] = useState(false);
+  const [supplierName, setSupplierName] = useState('');
+  const [generatingExcel, setGeneratingExcel] = useState(false);
 
   useEffect(() => {
     if (!isLogistics) {
@@ -159,8 +162,8 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
     if (!selectedOrder) return;
     const items = selectedOrder.items || [];
 
-    // Filter: if warehouse checks exist, use only "За поръчка" items;
-    // otherwise fall back to the "За заявяване" checkbox
+    // Filter: use only warehouse "За поръчка" items if checks exist,
+    // otherwise fall back to the "За заявяване" checkboxes
     const hasChecks = orderChecks.length > 0;
     const checkedItems = items.filter((_: OrderItem, idx: number) => {
       if (hasChecks) {
@@ -177,61 +180,45 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
       return;
     }
 
+    setGeneratingExcel(true);
     try {
-      const workbook = new ExcelJS.Workbook();
-      const sheet = workbook.addWorksheet('Заявка към доставчик');
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) { alert('Моля, влезте отново.'); return; }
 
-      sheet.columns = [
-        { header: 'Код БОРА', key: 'code_bora', width: 16 },
-        { header: 'Наименование', key: 'name', width: 40 },
-        { header: 'Мерна единица', key: 'unit', width: 14 },
-        { header: 'Количество', key: 'quantity', width: 12 },
-        { header: 'Код СВ', key: 'code_sv', width: 14 },
-        { header: 'Наименование СВ', key: 'name_sv', width: 40 },
-        { header: 'Налично в склада', key: 'in_stock', width: 18 },
-      ];
-
-      // Style header row
-      const headerRow = sheet.getRow(1);
-      headerRow.eachCell(cell => {
-        cell.font = { bold: true };
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1A3C6E' } };
-        cell.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-        cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
-      });
-
-      checkedItems.forEach((item: OrderItem) => {
-        // Find original index
-        const inStockIdx = items.indexOf(item);
-        sheet.addRow({
-          code_bora: (item as any).code || (item as any).code_bora || '',
+      const payload = {
+        order_id: selectedOrder.id,
+        supplier_name: supplierName,
+        items: checkedItems.map((item: OrderItem) => ({
           name: item.name || '',
           unit: item.unit || '',
-          quantity: item.quantity || '',
-          code_sv: (item as any).code_sv || '',
-          name_sv: (item as any).name_sv || '',
-          in_stock: itemStates[inStockIdx]?.inStock ? 'Да' : 'Не',
-        });
+          quantity: item.quantity || 0,
+        })),
+        delivery_address: selectedOrder.delivery_address || '',
+        desired_date: selectedOrder.desired_date || '',
+      };
+
+      const response = await fetch(`${SUPABASE_URL}/functions/v1/generate-po`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
       });
 
-      // Meta info on a second sheet
-      const metaSheet = workbook.addWorksheet('Информация за заявка');
-      metaSheet.addRow(['OrderId', selectedOrder.id]);
-      metaSheet.addRow(['Дата', new Date(selectedOrder.created_at).toLocaleDateString('bg-BG')]);
-      metaSheet.addRow(['Направление', selectedOrder.direction || '']);
-      metaSheet.addRow(['Обект/Възлагане', selectedOrder.project_name_or_number || '']);
-      metaSheet.addRow(['Заявител', selectedOrder.applicant_full_name || '']);
-      metaSheet.addRow(['Фирма', selectedOrder.company_name || '']);
-      metaSheet.addRow(['Статус', currentStatus]);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Грешка при генериране');
 
-      const buffer = await workbook.xlsx.writeBuffer();
-      const blob = new Blob([buffer], {
+      const byteChars = atob(result.excelFile);
+      const byteArr = new Uint8Array(byteChars.length);
+      for (let i = 0; i < byteChars.length; i++) byteArr[i] = byteChars.charCodeAt(i);
+      const blob = new Blob([byteArr], {
         type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `Заявка-към-доставчик-${selectedOrder.id.slice(0, 8)}.xlsx`;
+      link.download = result.fileName;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -239,6 +226,8 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
     } catch (err: any) {
       console.error('Excel generation error:', err);
       alert('Грешка при генериране на Excel: ' + err.message);
+    } finally {
+      setGeneratingExcel(false);
     }
   }
 
@@ -348,12 +337,23 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
               <Save className="w-4 h-4" />
               {savingStatus ? 'Запазване...' : 'Запази статус'}
             </button>
+            <div className="flex items-center gap-2">
+              <label className="text-sm font-semibold text-gray-700 whitespace-nowrap">До (доставчик):</label>
+              <input
+                type="text"
+                value={supplierName}
+                onChange={e => setSupplierName(e.target.value)}
+                placeholder="Въведете название на доставчика"
+                className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent bg-white text-sm w-64"
+              />
+            </div>
             <button
               onClick={handleGenerateExcel}
-              className="bg-accent text-white px-5 py-2 rounded-lg font-semibold hover:bg-accent/90 transition flex items-center gap-2"
+              disabled={generatingExcel}
+              className="bg-accent text-white px-5 py-2 rounded-lg font-semibold hover:bg-accent/90 transition flex items-center gap-2 disabled:opacity-60"
             >
               <Download className="w-4 h-4" />
-              Генерирай към доставчик
+              {generatingExcel ? 'Генериране...' : 'Генерирай към доставчик'}
             </button>
           </div>
 
