@@ -58,6 +58,7 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
 
   // PO form fields
   const [poSupplierContact, setPoSupplierContact] = useState('');
+  const [poSupplierGender, setPoSupplierGender] = useState<'г-н' | 'г-жа'>('г-н');
   const [poSupplierPhone, setPoSupplierPhone] = useState('');
   const [poSupplierEmail, setPoSupplierEmail] = useState('');
   const [poSupplierCompany, setPoSupplierCompany] = useState('');
@@ -224,6 +225,7 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
       const payload = {
         order_id: selectedOrder.id,
         supplier_contact: poSupplierContact,
+        supplier_gender: poSupplierGender,
         supplier_phone: poSupplierPhone,
         supplier_email: poSupplierEmail,
         supplier_company: poSupplierCompany,
@@ -481,13 +483,39 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
                     <h3 className="font-bold text-gray-700 text-sm uppercase tracking-wide border-b pb-1">До (Доставчик)</h3>
                     <div>
                       <label className="block text-xs font-semibold text-gray-600 mb-1">Служител на доставчика</label>
-                      <input
-                        type="text"
-                        value={poSupplierContact}
-                        onChange={e => setPoSupplierContact(e.target.value)}
-                        placeholder="Иван Иванов"
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent focus:border-transparent"
-                      />
+                      <div className="flex gap-2">
+                        <div className="flex rounded-lg border border-gray-300 overflow-hidden text-sm flex-shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setPoSupplierGender('г-н')}
+                            className={`px-2.5 py-2 font-semibold transition ${
+                              poSupplierGender === 'г-н'
+                                ? 'bg-primary text-white'
+                                : 'bg-white text-gray-600 hover:bg-gray-50'
+                            }`}
+                          >
+                            г-н
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPoSupplierGender('г-жа')}
+                            className={`px-2.5 py-2 font-semibold transition border-l border-gray-300 ${
+                              poSupplierGender === 'г-жа'
+                                ? 'bg-primary text-white'
+                                : 'bg-white text-gray-600 hover:bg-gray-50'
+                            }`}
+                          >
+                            г-жа
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          value={poSupplierContact}
+                          onChange={e => setPoSupplierContact(e.target.value)}
+                          placeholder="Иван Иванов"
+                          className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent focus:border-transparent"
+                        />
+                      </div>
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-gray-600 mb-1">Тел:</label>
@@ -581,7 +609,9 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
                 {/* Preview: greeting + items */}
                 <div className="bg-gray-50 rounded-xl p-4 space-y-3">
                   <p className="text-sm text-gray-700 italic">
-                    Уважаеми {poSupplierContact ? poSupplierContact.split(' ').slice(-1)[0] + ',' : '[фамилия на служител доставчик],'}
+                    {poSupplierGender === 'г-н' ? 'Уважаеми' : 'Уважаема'}{' '}
+                    {poSupplierGender}{' '}
+                    {poSupplierContact ? poSupplierContact.trim().split(/\s+/).slice(-1)[0] + ',' : '[фамилия],'}
                   </p>
                   <p className="text-sm text-gray-700">Моля за доставка на следните стоки:</p>
                   <table className="w-full text-xs border-collapse">

@@ -17,6 +17,7 @@ interface POItem {
 interface PORequest {
   order_id: string;
   supplier_contact: string;
+  supplier_gender: 'г-н' | 'г-жа';
   supplier_phone: string;
   supplier_email: string;
   supplier_company: string;
@@ -93,7 +94,7 @@ Deno.serve(async (req) => {
     const poReq: PORequest = await req.json();
     const {
       order_id,
-      supplier_contact, supplier_phone, supplier_email, supplier_company, supplier_ref,
+      supplier_contact, supplier_gender, supplier_phone, supplier_email, supplier_company, supplier_ref,
       logistics_contact, logistics_title, logistics_phone, logistics_email,
       items, delivery_address, desired_date,
     } = poReq;
@@ -191,7 +192,8 @@ Deno.serve(async (req) => {
     const greetRow = afterContactRow + 1;
     ws.mergeCells(greetRow, 1, greetRow, 6);
     const gc1 = ws.getCell(greetRow, 1);
-    gc1.value = `Уважаеми ${lastName(supplier_contact) || '[фамилия]'},`;
+    const salutation = supplier_gender === 'г-жа' ? 'Уважаема' : 'Уважаеми';
+    gc1.value = `${salutation} ${supplier_gender || 'г-н'} ${lastName(supplier_contact) || '[фамилия]'},`;
     gc1.font = { italic: true, size: 11 };
     ws.getRow(greetRow).height = 16;
 
