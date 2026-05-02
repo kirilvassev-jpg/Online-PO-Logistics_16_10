@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ArrowLeft, ArrowRight, LogOut, User, Download, Save, RefreshCw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, LogOut, User, Download, Save, RefreshCw, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, Order, OrderItem, OrderItemCheck } from '../lib/supabase';
 
@@ -47,6 +47,24 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
   const [savingStatus, setSavingStatus] = useState(false);
   const [supplierName, setSupplierName] = useState('');
   const [generatingExcel, setGeneratingExcel] = useState(false);
+  const [showPoModal, setShowPoModal] = useState(false);
+
+  // PO form fields
+  const [poSupplierContact, setPoSupplierContact] = useState('');
+  const [poSupplierPhone, setPoSupplierPhone] = useState('');
+  const [poSupplierEmail, setPoSupplierEmail] = useState('');
+  const [poSupplierCompany, setPoSupplierCompany] = useState('');
+  const [poSupplierRef, setPoSupplierRef] = useState('');
+  const [poLogisticsContact, setPoLogisticsContact] = useState('');
+  const [poLogisticsPhone, setPoLogisticsPhone] = useState('');
+  const [poLogisticsEmail, setPoLogisticsEmail] = useState('');
+
+  // Initialise logistics fields from current user when modal opens
+  function openPoModal() {
+    setPoLogisticsContact(profile?.contact_name || '');
+    setPoLogisticsEmail(user?.email || '');
+    setShowPoModal(true);
+  }
 
   useEffect(() => {
     if (!isLogistics) {
@@ -162,8 +180,6 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
     if (!selectedOrder) return;
     const items = selectedOrder.items || [];
 
-    // Filter: use only warehouse "За поръчка" items if checks exist,
-    // otherwise fall back to the "За заявяване" checkboxes
     const hasChecks = orderChecks.length > 0;
     const checkedItems = items.filter((_: OrderItem, idx: number) => {
       if (hasChecks) {
@@ -181,13 +197,21 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
     }
 
     setGeneratingExcel(true);
+    setShowPoModal(false);
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) { alert('Моля, влезте отново.'); return; }
 
       const payload = {
         order_id: selectedOrder.id,
-        supplier_name: supplierName,
+        supplier_contact: poSupplierContact,
+        supplier_phone: poSupplierPhone,
+        supplier_email: poSupplierEmail,
+        supplier_company: poSupplierCompany,
+        supplier_ref: poSupplierRef,
+        logistics_contact: poLogisticsContact,
+        logistics_phone: poLogisticsPhone,
+        logistics_email: poLogisticsEmail,
         items: checkedItems.map((item: OrderItem) => ({
           name: item.name || '',
           unit: item.unit || '',
@@ -337,23 +361,13 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
               <Save className="w-4 h-4" />
               {savingStatus ? 'Запазване...' : 'Запази статус'}
             </button>
-            <div className="flex items-center gap-2">
-              <label className="text-sm font-semibold text-gray-700 whitespace-nowrap">До (доставчик):</label>
-              <input
-                type="text"
-                value={supplierName}
-                onChange={e => setSupplierName(e.target.value)}
-                placeholder="Въведете название на доставчика"
-                className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent bg-white text-sm w-64"
-              />
-            </div>
             <button
-              onClick={handleGenerateExcel}
+              onClick={openPoModal}
               disabled={generatingExcel}
               className="bg-accent text-white px-5 py-2 rounded-lg font-semibold hover:bg-accent/90 transition flex items-center gap-2 disabled:opacity-60"
             >
               <Download className="w-4 h-4" />
-              {generatingExcel ? 'Генериране...' : 'Генерирай към доставчик'}
+              {generatingExcel ? 'Генериране...' : 'Генерирай поръчка към доставчик'}
             </button>
           </div>
 
@@ -427,6 +441,193 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
             </div>
           </div>
         </main>
+
+        {/* PO Preview Modal */}
+        {showPoModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+                <h2 className="text-xl font-bold text-gray-800">Генериране на поръчка към доставчик</h2>
+                <button onClick={() => setShowPoModal(false)} className="text-gray-400 hover:text-gray-600 transition">
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+
+              <div className="p-6 space-y-6">
+                {/* Two-column contact section */}
+                <div className="grid grid-cols-2 gap-6">
+                  {/* LEFT: До (доставчик) */}
+                  <div className="space-y-3">
+                    <h3 className="font-bold text-gray-700 text-sm uppercase tracking-wide border-b pb-1">До (Доставчик)</h3>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">Служител на доставчика</label>
+                      <input
+                        type="text"
+                        value={poSupplierContact}
+                        onChange={e => setPoSupplierContact(e.target.value)}
+                        placeholder="Иван Иванов"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent focus:border-transparent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">Тел:</label>
+                      <input
+                        type="text"
+                        value={poSupplierPhone}
+                        onChange={e => setPoSupplierPhone(e.target.value)}
+                        placeholder="+359 ..."
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent focus:border-transparent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">E-поща:</label>
+                      <input
+                        type="email"
+                        value={poSupplierEmail}
+                        onChange={e => setPoSupplierEmail(e.target.value)}
+                        placeholder="supplier@example.com"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent focus:border-transparent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">Фирма:</label>
+                      <input
+                        type="text"
+                        value={poSupplierCompany}
+                        onChange={e => setPoSupplierCompany(e.target.value)}
+                        placeholder="Доставчик ООД"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent focus:border-transparent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">Ваш №:</label>
+                      <input
+                        type="text"
+                        value={poSupplierRef}
+                        onChange={e => setPoSupplierRef(e.target.value)}
+                        placeholder="Референтен номер"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent focus:border-transparent"
+                      />
+                    </div>
+                  </div>
+
+                  {/* RIGHT: От (Логистика) */}
+                  <div className="space-y-3">
+                    <h3 className="font-bold text-gray-700 text-sm uppercase tracking-wide border-b pb-1">От (Логистика)</h3>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">Служител Логистика</label>
+                      <input
+                        type="text"
+                        value={poLogisticsContact}
+                        onChange={e => setPoLogisticsContact(e.target.value)}
+                        placeholder="Вашето име"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent focus:border-transparent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">Тел.:</label>
+                      <input
+                        type="text"
+                        value={poLogisticsPhone}
+                        onChange={e => setPoLogisticsPhone(e.target.value)}
+                        placeholder="+359 ..."
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent focus:border-transparent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">E-поща:</label>
+                      <input
+                        type="email"
+                        value={poLogisticsEmail}
+                        onChange={e => setPoLogisticsEmail(e.target.value)}
+                        placeholder="logistics@example.com"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent focus:border-transparent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">Дата:</label>
+                      <input
+                        type="text"
+                        value={new Date().toLocaleDateString('bg-BG', { day: '2-digit', month: '2-digit', year: 'numeric' })}
+                        readOnly
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-50 text-gray-500 cursor-not-allowed"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Preview: greeting + items */}
+                <div className="bg-gray-50 rounded-xl p-4 space-y-3">
+                  <p className="text-sm text-gray-700 italic">
+                    Уважаеми {poSupplierContact ? poSupplierContact.split(' ').slice(-1)[0] + ',' : '[фамилия на служител доставчик],'}
+                  </p>
+                  <p className="text-sm text-gray-700">Моля за доставка на следните стоки:</p>
+                  <table className="w-full text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-primary text-white">
+                        <th className="border border-gray-300 px-2 py-1 text-center">№</th>
+                        <th className="border border-gray-300 px-2 py-1 text-left">Наименование на стоките</th>
+                        <th className="border border-gray-300 px-2 py-1 text-center">Мярка</th>
+                        <th className="border border-gray-300 px-2 py-1 text-center">Кол-во</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(() => {
+                        const allItems: OrderItem[] = selectedOrder.items || [];
+                        const hasChecks = orderChecks.length > 0;
+                        return allItems
+                          .filter((_: OrderItem, idx: number) => {
+                            if (hasChecks) {
+                              const check = orderChecks.find(c => c.item_index === idx);
+                              return check?.warehouse_status === 'За поръчка';
+                            }
+                            return itemStates[idx]?.toOrder;
+                          })
+                          .map((item: OrderItem, i: number) => (
+                            <tr key={i} className={i % 2 === 0 ? 'bg-white' : 'bg-blue-50'}>
+                              <td className="border border-gray-300 px-2 py-1 text-center">{i + 1}</td>
+                              <td className="border border-gray-300 px-2 py-1">{item.name}</td>
+                              <td className="border border-gray-300 px-2 py-1 text-center">{item.unit}</td>
+                              <td className="border border-gray-300 px-2 py-1 text-center">{item.quantity}</td>
+                            </tr>
+                          ));
+                      })()}
+                    </tbody>
+                  </table>
+                  <div className="text-xs text-gray-600 space-y-0.5 pt-2">
+                    <p>Необходими документи:</p>
+                    <p className="pl-2">сертификати за качество и инструкции за експлоатация</p>
+                    {selectedOrder.delivery_address && <p>Адрес за доставка: {selectedOrder.delivery_address}</p>}
+                    {selectedOrder.desired_date && <p>Срок на доставка: {selectedOrder.desired_date}</p>}
+                    <p>Начин на плащане: с банков превод до 30 дни след доставка</p>
+                    <p className="pt-1">Моля за потвърждение на поръчката по позиции.</p>
+                    <p>Благодарим предварително!</p>
+                    <p className="pt-1">С уважение,</p>
+                    <p>{poLogisticsContact || '[Служител Логистика]'}</p>
+                    <p>Експерт Логистика</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200">
+                <button
+                  onClick={() => setShowPoModal(false)}
+                  className="px-5 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition text-sm font-semibold"
+                >
+                  Отказ
+                </button>
+                <button
+                  onClick={handleGenerateExcel}
+                  disabled={generatingExcel}
+                  className="bg-accent text-white px-6 py-2 rounded-lg font-semibold hover:bg-accent/90 transition flex items-center gap-2 disabled:opacity-60 text-sm"
+                >
+                  <Download className="w-4 h-4" />
+                  {generatingExcel ? 'Генериране...' : 'Изтегли Excel'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   }

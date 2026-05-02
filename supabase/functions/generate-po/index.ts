@@ -16,7 +16,14 @@ interface POItem {
 
 interface PORequest {
   order_id: string;
-  supplier_name: string;
+  supplier_contact: string;
+  supplier_phone: string;
+  supplier_email: string;
+  supplier_company: string;
+  supplier_ref: string;
+  logistics_contact: string;
+  logistics_phone: string;
+  logistics_email: string;
   items: POItem[];
   delivery_address: string;
   desired_date: string;
@@ -35,13 +42,18 @@ function currentYear(): number {
   return new Date().getFullYear();
 }
 
+function lastName(fullName: string): string {
+  if (!fullName) return '';
+  const parts = fullName.trim().split(/\s+/);
+  return parts[parts.length - 1];
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    // Authenticate
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
       return new Response(JSON.stringify({ error: 'Unauthorized' }), {
@@ -64,7 +76,6 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Verify role
     const { data: profileData } = await supabaseClient
       .from('profiles')
       .select('role')
@@ -79,7 +90,12 @@ Deno.serve(async (req) => {
     }
 
     const poReq: PORequest = await req.json();
-    const { order_id, supplier_name, items, delivery_address, desired_date } = poReq;
+    const {
+      order_id,
+      supplier_contact, supplier_phone, supplier_email, supplier_company, supplier_ref,
+      logistics_contact, logistics_phone, logistics_email,
+      items, delivery_address, desired_date,
+    } = poReq;
 
     if (!order_id || !items || items.length === 0) {
       return new Response(JSON.stringify({ error: 'Missing required fields' }), {
@@ -89,149 +105,191 @@ Deno.serve(async (req) => {
     }
 
     // ── Build Excel ──────────────────────────────────────────────────────────
+    // Column layout A-F (6 columns):
+    //   A(5)  – № in items table
+    //   B(18) – supplier label / item name (merged B-D)
+    //   C(26) – supplier value
+    //   D(3)  – spacer / part of name merge
+    //   E(18) – logistics label / Мярка
+    //   F(26) – logistics value / Кол-во
+
     const workbook = new ExcelJS.Workbook();
     const ws = workbook.addWorksheet('Поръчка');
 
-    // Column widths
-    ws.getColumn(1).width = 6;   // №
-    ws.getColumn(2).width = 46;  // Наименование
-    ws.getColumn(3).width = 12;  // Мярка
-    ws.getColumn(4).width = 12;  // Кол-во
+    ws.getColumn(1).width = 5;
+    ws.getColumn(2).width = 18;
+    ws.getColumn(3).width = 26;
+    ws.getColumn(4).width = 3;
+    ws.getColumn(5).width = 18;
+    ws.getColumn(6).width = 26;
 
-    // Helper: apply border to range
     const thinBorder: Partial<ExcelJS.Border> = { style: 'thin', color: { argb: 'FF000000' } };
     const fullBorder = { top: thinBorder, left: thinBorder, bottom: thinBorder, right: thinBorder };
+    const BLUE = 'FF1A3C6E';
+    const WHITE = 'FFFFFFFF';
+    const STRIPE = 'FFF2F5FB';
 
     // ── Row 1: Title ─────────────────────────────────────────────────────────
-    const titleRow = ws.getRow(1);
-    titleRow.height = 28;
-    ws.mergeCells('A1:D1');
-    const titleCell = ws.getCell('A1');
-    titleCell.value = `ПОРЪЧКА № ${order_id.slice(0, 8).toUpperCase()} / ${currentYear()}`;
-    titleCell.font = { bold: true, size: 14, color: { argb: 'FF1A3C6E' } };
-    titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
-    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8EEF7' } };
+    ws.mergeCells(1, 1, 1, 6);
+    ws.getRow(1).height = 28;
+    const title = ws.getCell(1, 1);
+    title.value = `ПОРЪЧКА № ${order_id.slice(0, 8).toUpperCase()} / ${currentYear()}`;
+    title.font = { bold: true, size: 14, color: { argb: WHITE } };
+    title.alignment = { horizontal: 'center', vertical: 'middle' };
+    title.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: BLUE } };
 
     // ── Row 2: blank ─────────────────────────────────────────────────────────
-    ws.getRow(2).height = 6;
+    ws.getRow(2).height = 8;
 
-    // ── Rows 3-5: До / От / Дата ─────────────────────────────────────────────
+    // ── Rows 3–7: Two-column contact block ───────────────────────────────────
     const labelFont: Partial<ExcelJS.Font> = { bold: true, size: 11 };
-    const valueFont: Partial<ExcelJS.Font> = { size: 11 };
+    const valFont: Partial<ExcelJS.Font> = { size: 11 };
 
-    ws.mergeCells('A3:B3');
-    ws.getCell('A3').value = 'До:';
-    ws.getCell('A3').font = labelFont;
-    ws.mergeCells('C3:D3');
-    ws.getCell('C3').value = supplier_name || '';
-    ws.getCell('C3').font = valueFont;
+    const supplierRows: [string, string][] = [
+      ['Служител:', supplier_contact || ''],
+      ['Тел:', supplier_phone || ''],
+      ['E-поща:', supplier_email || ''],
+      ['Фирма:', supplier_company || ''],
+      ['Ваш №:', supplier_ref || ''],
+    ];
 
-    ws.mergeCells('A4:B4');
-    ws.getCell('A4').value = 'От:';
-    ws.getCell('A4').font = labelFont;
-    ws.mergeCells('C4:D4');
-    ws.getCell('C4').value = 'Райкомерс Логистика';
-    ws.getCell('C4').font = valueFont;
+    const logisticsRows: [string, string][] = [
+      ['Служител Логистика:', logistics_contact || ''],
+      ['Тел.:', logistics_phone || ''],
+      ['E-поща:', logistics_email || ''],
+      ['Дата:', todayFormatted()],
+    ];
 
-    ws.mergeCells('A5:B5');
-    ws.getCell('A5').value = 'Дата:';
-    ws.getCell('A5').font = labelFont;
-    ws.mergeCells('C5:D5');
-    ws.getCell('C5').value = todayFormatted();
-    ws.getCell('C5').font = valueFont;
+    const contactStartRow = 3;
+    const maxContactRows = Math.max(supplierRows.length, logisticsRows.length);
+    for (let i = 0; i < maxContactRows; i++) {
+      const r = contactStartRow + i;
+      ws.getRow(r).height = 16;
+      if (i < supplierRows.length) {
+        const [lbl, val] = supplierRows[i];
+        ws.getCell(r, 2).value = lbl;
+        ws.getCell(r, 2).font = labelFont;
+        ws.getCell(r, 3).value = val;
+        ws.getCell(r, 3).font = valFont;
+      }
+      if (i < logisticsRows.length) {
+        const [lbl, val] = logisticsRows[i];
+        ws.getCell(r, 5).value = lbl;
+        ws.getCell(r, 5).font = labelFont;
+        ws.getCell(r, 6).value = val;
+        ws.getCell(r, 6).font = valFont;
+      }
+    }
 
-    // ── Row 6: blank ─────────────────────────────────────────────────────────
-    ws.getRow(6).height = 6;
+    const afterContactRow = contactStartRow + maxContactRows;
 
-    // ── Row 7: Greeting ──────────────────────────────────────────────────────
-    ws.mergeCells('A7:D7');
-    ws.getCell('A7').value = 'Уважаеми г-н/г-жо,';
-    ws.getCell('A7').font = { italic: true, size: 11 };
+    // ── Blank ─────────────────────────────────────────────────────────────────
+    ws.getRow(afterContactRow).height = 8;
 
-    ws.mergeCells('A8:D8');
-    ws.getCell('A8').value = 'Моля за доставка на следните стоки:';
-    ws.getCell('A8').font = { size: 11 };
+    // ── Greeting ──────────────────────────────────────────────────────────────
+    const greetRow = afterContactRow + 1;
+    ws.mergeCells(greetRow, 1, greetRow, 6);
+    const gc1 = ws.getCell(greetRow, 1);
+    gc1.value = `Уважаеми ${lastName(supplier_contact) || '[фамилия]'},`;
+    gc1.font = { italic: true, size: 11 };
+    ws.getRow(greetRow).height = 16;
 
-    // ── Row 9: blank ─────────────────────────────────────────────────────────
-    ws.getRow(9).height = 6;
+    const greetRow2 = greetRow + 1;
+    ws.mergeCells(greetRow2, 1, greetRow2, 6);
+    const gc2 = ws.getCell(greetRow2, 1);
+    gc2.value = 'Моля за доставка на следните стоки:';
+    gc2.font = { size: 11 };
+    ws.getRow(greetRow2).height = 16;
 
-    // ── Row 10: Table header ─────────────────────────────────────────────────
-    const headerRowNum = 10;
-    const headerRow2 = ws.getRow(headerRowNum);
-    headerRow2.height = 20;
+    // ── Blank ─────────────────────────────────────────────────────────────────
+    const blankBeforeTable = greetRow2 + 1;
+    ws.getRow(blankBeforeTable).height = 6;
 
-    const headerStyle: Partial<ExcelJS.Style> = {
-      font: { bold: true, size: 11, color: { argb: 'FFFFFFFF' } },
-      fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1A3C6E' } },
-      alignment: { horizontal: 'center', vertical: 'middle', wrapText: true },
-      border: fullBorder,
-    };
+    // ── Items table header ────────────────────────────────────────────────────
+    const tblHeaderRow = blankBeforeTable + 1;
+    ws.getRow(tblHeaderRow).height = 20;
 
-    ['A', 'B', 'C', 'D'].forEach((col, i) => {
-      const cell = ws.getCell(`${col}${headerRowNum}`);
-      Object.assign(cell, headerStyle);
-    });
-    ws.getCell(`A${headerRowNum}`).value = '№';
-    ws.getCell(`B${headerRowNum}`).value = 'Наименование на стоките';
-    ws.getCell(`C${headerRowNum}`).value = 'Мярка';
-    ws.getCell(`D${headerRowNum}`).value = 'Кол-во';
+    function applyHeaderStyle(cell: ExcelJS.Cell, value: string) {
+      cell.value = value;
+      cell.font = { bold: true, size: 11, color: { argb: WHITE } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: BLUE } };
+      cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      cell.border = fullBorder;
+    }
 
-    // ── Items ────────────────────────────────────────────────────────────────
-    let rowNum = headerRowNum + 1;
-    items.forEach((item, i) => {
-      const r = ws.getRow(rowNum);
-      r.height = 18;
+    applyHeaderStyle(ws.getCell(tblHeaderRow, 1), '№');
+    ws.mergeCells(tblHeaderRow, 2, tblHeaderRow, 4);
+    applyHeaderStyle(ws.getCell(tblHeaderRow, 2), 'Наименование на стоките');
+    applyHeaderStyle(ws.getCell(tblHeaderRow, 5), 'Мярка');
+    applyHeaderStyle(ws.getCell(tblHeaderRow, 6), 'Кол-во');
 
-      const rowFill: ExcelJS.Fill = {
+    // ── Items ─────────────────────────────────────────────────────────────────
+    let rowNum = tblHeaderRow + 1;
+    items.forEach((item: POItem, i: number) => {
+      ws.getRow(rowNum).height = 18;
+      const stripe: ExcelJS.Fill = {
         type: 'pattern', pattern: 'solid',
-        fgColor: { argb: i % 2 === 0 ? 'FFFFFFFF' : 'FFF2F5FB' },
+        fgColor: { argb: i % 2 === 0 ? 'FFFFFFFF' : STRIPE },
       };
 
-      const cells: [string, string | number][] = [
-        [`A${rowNum}`, i + 1],
-        [`B${rowNum}`, item.name],
-        [`C${rowNum}`, item.unit],
-        [`D${rowNum}`, item.quantity],
-      ];
-      cells.forEach(([addr, val]) => {
-        const cell = ws.getCell(addr);
-        cell.value = val;
-        cell.font = { size: 11 };
-        cell.fill = rowFill;
-        cell.border = fullBorder;
-        cell.alignment = {
-          horizontal: addr.startsWith('A') || addr.startsWith('C') || addr.startsWith('D')
-            ? 'center' : 'left',
-          vertical: 'middle',
-          wrapText: true,
-        };
-      });
+      const cA = ws.getCell(rowNum, 1);
+      cA.value = i + 1;
+      cA.font = { size: 11 };
+      cA.fill = stripe;
+      cA.border = fullBorder;
+      cA.alignment = { horizontal: 'center', vertical: 'middle' };
+
+      ws.mergeCells(rowNum, 2, rowNum, 4);
+      const cB = ws.getCell(rowNum, 2);
+      cB.value = item.name;
+      cB.font = { size: 11 };
+      cB.fill = stripe;
+      cB.border = fullBorder;
+      cB.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+
+      const cE = ws.getCell(rowNum, 5);
+      cE.value = item.unit;
+      cE.font = { size: 11 };
+      cE.fill = stripe;
+      cE.border = fullBorder;
+      cE.alignment = { horizontal: 'center', vertical: 'middle' };
+
+      const cF = ws.getCell(rowNum, 6);
+      cF.value = item.quantity;
+      cF.font = { size: 11 };
+      cF.fill = stripe;
+      cF.border = fullBorder;
+      cF.alignment = { horizontal: 'center', vertical: 'middle' };
+
       rowNum++;
     });
 
-    // ── Footer ───────────────────────────────────────────────────────────────
-    const footerRows: string[] = [
+    // ── Footer ────────────────────────────────────────────────────────────────
+    const footerLines: string[] = [
       '',
+      'Необходими документи:',
+      '   сертификати за качество и инструкции за експлоатация',
       `Адрес за доставка: ${delivery_address || ''}`,
       `Срок на доставка: ${desired_date || ''}`,
       'Начин на плащане: с банков превод до 30 дни след доставка',
       '',
-      'Необходими документи: сертификати за качество и инструкции за експлоатация',
-      '',
       'Моля за потвърждение на поръчката по позиции.',
+      'Благодарим предварително!',
       '',
       'С уважение,',
+      logistics_contact || 'Експерт Логистика',
       'Експерт Логистика',
     ];
 
-    footerRows.forEach((text) => {
-      ws.mergeCells(`A${rowNum}:D${rowNum}`);
-      const cell = ws.getCell(`A${rowNum}`);
-      cell.value = text;
+    for (const line of footerLines) {
+      ws.mergeCells(rowNum, 1, rowNum, 6);
+      const cell = ws.getCell(rowNum, 1);
+      cell.value = line;
       cell.font = { size: 11 };
       cell.alignment = { horizontal: 'left', vertical: 'middle', wrapText: true };
+      ws.getRow(rowNum).height = 16;
       rowNum++;
-    });
+    }
 
     // ── Serialize ─────────────────────────────────────────────────────────────
     const buffer = await workbook.xlsx.writeBuffer();
@@ -252,10 +310,11 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       }
     );
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : 'Internal error';
     console.error('generate-po error:', err);
     return new Response(
-      JSON.stringify({ error: err.message || 'Internal error' }),
+      JSON.stringify({ error: msg }),
       {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },

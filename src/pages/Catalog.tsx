@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { ShoppingCart, LogOut, User, Settings, Archive, Search, Truck, Warehouse } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { ShoppingCart, LogOut, User, Settings, Archive, Search, Truck, Warehouse, ChevronDown, Mail, Key, Users } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, Product, CartItem, OrderDetails, Category } from '../lib/supabase';
 import { ProductCard } from '../components/ProductCard';
@@ -31,6 +31,9 @@ function loadCartFromStorage(): CartItem[] {
 export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMTP, onNavigateToPassword, onNavigateToUsers, onNavigateToLogistics, onNavigateToWarehouse }: CatalogProps) {
   const { user, profile, signOut, isAdmin, isLogistics, isWarehouse } = useAuth();
 
+  const [adminMenuOpen, setAdminMenuOpen] = useState(false);
+  const adminMenuRef = useRef<HTMLDivElement>(null);
+
   const [categories, setCategories] = useState<Category[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('');
@@ -59,6 +62,17 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
   useEffect(() => {
     loadFilters();
   }, []);
+
+  useEffect(() => {
+    if (!adminMenuOpen) return;
+    function handleOutsideClick(e: MouseEvent) {
+      if (adminMenuRef.current && !adminMenuRef.current.contains(e.target as Node)) {
+        setAdminMenuOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, [adminMenuOpen]);
 
   useEffect(() => {
     try {
@@ -364,85 +378,95 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
               </div>
             </div>
 
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
               {isAdmin && (
-                <>
+                <div className="relative" ref={adminMenuRef}>
                   <button
-                    onClick={onNavigateToAdmin}
-                    className="bg-white/10 text-white px-4 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-2"
-                    title="Администриране на материали"
+                    onClick={() => setAdminMenuOpen(o => !o)}
+                    className="bg-white/10 text-white px-3 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-1.5 text-sm"
                   >
-                    <Settings className="w-5 h-5" />
-                    Администриране
+                    <Settings className="w-4 h-4" />
+                    Админ
+                    <ChevronDown className={`w-4 h-4 transition-transform ${adminMenuOpen ? 'rotate-180' : ''}`} />
                   </button>
-                  <button
-                    onClick={onNavigateToOrders}
-                    className="bg-white/10 text-white px-4 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-2"
-                    title="Архив на заявките"
-                  >
-                    <Archive className="w-5 h-5" />
-                    Архив
-                  </button>
-                  {onNavigateToSMTP && (
-                    <button
-                      onClick={onNavigateToSMTP}
-                      className="bg-white/10 text-white px-4 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-2"
-                      title="SMTP Настройки"
+                  {adminMenuOpen && (
+                    <div
+                      className="absolute right-0 mt-1 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1 z-50"
+                      onMouseLeave={() => setAdminMenuOpen(false)}
                     >
-                      <Settings className="w-5 h-5" />
-                      SMTP
-                    </button>
+                      <button
+                        onClick={() => { setAdminMenuOpen(false); onNavigateToAdmin(); }}
+                        className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                      >
+                        <Settings className="w-4 h-4 text-gray-500" />
+                        Администриране
+                      </button>
+                      <button
+                        onClick={() => { setAdminMenuOpen(false); onNavigateToOrders(); }}
+                        className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                      >
+                        <Archive className="w-4 h-4 text-gray-500" />
+                        Архив
+                      </button>
+                      {onNavigateToSMTP && (
+                        <button
+                          onClick={() => { setAdminMenuOpen(false); onNavigateToSMTP!(); }}
+                          className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                        >
+                          <Mail className="w-4 h-4 text-gray-500" />
+                          SMTP
+                        </button>
+                      )}
+                      {onNavigateToPassword && (
+                        <button
+                          onClick={() => { setAdminMenuOpen(false); onNavigateToPassword!(); }}
+                          className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                        >
+                          <Key className="w-4 h-4 text-gray-500" />
+                          Парола
+                        </button>
+                      )}
+                      {onNavigateToUsers && (
+                        <button
+                          onClick={() => { setAdminMenuOpen(false); onNavigateToUsers(); }}
+                          className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                        >
+                          <Users className="w-4 h-4 text-gray-500" />
+                          Потребители
+                        </button>
+                      )}
+                    </div>
                   )}
-                  {onNavigateToPassword && (
-                    <button
-                      onClick={onNavigateToPassword}
-                      className="bg-white/10 text-white px-4 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-2"
-                      title="Промяна на парола"
-                    >
-                      <Settings className="w-5 h-5" />
-                      Парола
-                    </button>
-                  )}
-                  {onNavigateToUsers && (
-                    <button
-                      onClick={onNavigateToUsers}
-                      className="bg-white/10 text-white px-4 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-2"
-                      title="Потребители"
-                    >
-                      <User className="w-5 h-5" />
-                      Потребители
-                    </button>
-                  )}
-                </>
+                </div>
               )}
               {isLogistics && onNavigateToLogistics && (
                 <button
                   onClick={onNavigateToLogistics}
-                  className="bg-white/10 text-white px-4 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-2"
+                  className="bg-white/10 text-white px-3 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-1.5 text-sm"
                   title="Логистика"
                 >
-                  <Truck className="w-5 h-5" />
+                  <Truck className="w-4 h-4" />
                   Логистика
                 </button>
               )}
               {isWarehouse && onNavigateToWarehouse && (
                 <button
                   onClick={onNavigateToWarehouse}
-                  className="bg-white/10 text-white px-4 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-2"
+                  className="bg-white/10 text-white px-3 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-1.5 text-sm"
                   title="Склад"
                 >
-                  <Warehouse className="w-5 h-5" />
+                  <Warehouse className="w-4 h-4" />
                   Склад
                 </button>
               )}
               <button
                 onClick={() => setIsCartOpen(true)}
-                className="relative bg-accent text-white px-5 py-3 rounded-lg font-semibold hover:bg-accent-dark transition flex items-center gap-2 shadow-md transform hover:scale-105 active:scale-95"
+                className="relative bg-accent text-white px-4 py-2 rounded-lg font-semibold hover:bg-accent-dark transition flex items-center gap-2 shadow-md"
               >
                 <ShoppingCart className="w-5 h-5" />
-                Количка
+                <span className="hidden sm:inline">Количка</span>
                 {cartItemCount > 0 && (
-                  <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold rounded-full w-6 h-6 flex items-center justify-center">
+                  <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
                     {cartItemCount}
                   </span>
                 )}
