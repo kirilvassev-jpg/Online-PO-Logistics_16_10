@@ -268,12 +268,14 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
       const flowUrl = import.meta.env.VITE_FLOW_SHAREPOINT_PO_URL;
       if (flowUrl) {
         const orderDate = new Date().toISOString();
+        const orderId = `PO-${new Date().toISOString().slice(0,10)}-${Date.now().toString().slice(-6)}`;
         cartItems.forEach(item => {
           try {
             fetch(flowUrl, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', 'x-api-key': import.meta.env.VITE_FLOW_SHAREPOINT_API_KEY },
               body: JSON.stringify({
+                orderId,
                 orderDate,
                 company: profile?.company_name || '',
                 direction: orderDetails.direction,
