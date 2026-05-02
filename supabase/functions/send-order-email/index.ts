@@ -331,6 +331,7 @@ Deno.serve(async (req: Request) => {
       company_name: companyName,
       email: email,
       phone: phone,
+      direction: direction,
       applicant_full_name: applicantFullName,
       applicant_position: applicantPosition,
       technical_contact: technicalContact,

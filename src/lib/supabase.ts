@@ -81,6 +81,7 @@ export type Order = {
   company_name: string;
   email: string;
   phone: string;
+  direction: string;
   applicant_full_name: string;
   applicant_position: string;
   technical_contact: string;

@@ -192,7 +192,8 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
       const metaSheet = workbook.addWorksheet('Информация за заявка');
       metaSheet.addRow(['OrderId', selectedOrder.id]);
       metaSheet.addRow(['Дата', new Date(selectedOrder.created_at).toLocaleDateString('bg-BG')]);
-      metaSheet.addRow(['Направление', (selectedOrder as any).direction || '']);
+      metaSheet.addRow(['Направление', selectedOrder.direction || '']);
+      metaSheet.addRow(['Обект/Възлагане', selectedOrder.project_name_or_number || '']);
       metaSheet.addRow(['Заявител', selectedOrder.applicant_full_name || '']);
       metaSheet.addRow(['Фирма', selectedOrder.company_name || '']);
       metaSheet.addRow(['Статус', currentStatus]);
@@ -279,7 +280,11 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
             </div>
             <div>
               <p className="text-xs text-gray-500 uppercase font-semibold">Направление</p>
-              <p className="text-gray-800">{(selectedOrder as any).direction || '—'}</p>
+              <p className="text-gray-800">{selectedOrder.direction || '—'}</p>
+            </div>
+            <div>
+              <p className="text-xs text-gray-500 uppercase font-semibold">Обект / Възлагане</p>
+              <p className="text-gray-800">{selectedOrder.project_name_or_number || '—'}</p>
             </div>
             <div>
               <p className="text-xs text-gray-500 uppercase font-semibold">Заявител</p>
@@ -455,6 +460,7 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">OrderId</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Дата</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Направление</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Обект / Възлагане</th>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Заявител</th>
                     <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Брой артикули</th>
                     <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Статус</th>
@@ -468,7 +474,8 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
                       <tr key={order.id} className="hover:bg-gray-50 transition">
                         <td className="px-4 py-3 font-mono text-xs text-gray-500">{order.id.slice(0, 8)}…</td>
                         <td className="px-4 py-3 text-gray-700 whitespace-nowrap">{formatDate(order.created_at)}</td>
-                        <td className="px-4 py-3 text-gray-700">{(order as any).direction || '—'}</td>
+                        <td className="px-4 py-3 text-gray-700">{order.direction || '—'}</td>
+                        <td className="px-4 py-3 text-gray-700">{order.project_name_or_number || '—'}</td>
                         <td className="px-4 py-3 text-gray-700">{order.applicant_full_name || '—'}</td>
                         <td className="px-4 py-3 text-center text-gray-700">{(order.items || []).length}</td>
                         <td className="px-4 py-3 text-center">
