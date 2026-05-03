@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { ArrowLeft, ArrowRight, LogOut, User, Download, Save, RefreshCw, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, LogOut, Download, Save, RefreshCw, X, Check } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, Order, OrderItem, OrderItemCheck } from '../lib/supabase';
+import { UserAvatar } from '../components/UserAvatar';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
@@ -317,15 +318,15 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
                   <ArrowLeft className="w-5 h-5" />
                   Назад
                 </button>
-                <div className="flex items-center gap-3 px-4 py-2 bg-white/10 rounded-lg">
-                  <User className="w-5 h-5 text-white" />
-                  <span className="text-sm font-medium text-white">
+                <div className="flex items-center gap-2 px-3 py-1.5 bg-white/10 rounded-lg">
+                  <UserAvatar name={profile?.contact_name} email={user?.email} size="sm" />
+                  <span className="text-sm font-medium text-white hidden lg:block">
                     {profile?.contact_name || user?.email}
                   </span>
                 </div>
                 <button
                   onClick={() => signOut()}
-                  className="text-white hover:bg-white/10 p-3 rounded-lg transition"
+                  className="text-white hover:bg-white/10 p-2 rounded-lg transition"
                   title="Изход"
                 >
                   <LogOut className="w-5 h-5" />
@@ -367,6 +368,66 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
               <p className="text-gray-800">{items.length}</p>
             </div>
           </div>
+
+          {/* Order Timeline */}
+          {(() => {
+            const timelineSteps = [
+              { label: 'Нова', color: '#2196F3' },
+              { label: 'Проверена от склад', color: '#F59E0B' },
+              { label: 'Заявена към доставчик', color: '#8B5CF6' },
+              { label: 'Приключена', color: '#16A34A' },
+            ];
+            const warehouseDone = orderChecks.length > 0;
+            const currentStepMap: Record<string, number> = {
+              'Нова': warehouseDone ? 1 : 0,
+              'В обработка': warehouseDone ? 1 : 0,
+              'Заявена към доставчик': 2,
+              'Приключена': 3,
+            };
+            const current = currentStepMap[currentStatus] ?? 0;
+            return (
+              <div className="bg-white rounded-xl shadow p-6">
+                <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-5">Прогрес на заявката</p>
+                <div className="flex items-center">
+                  {timelineSteps.map((step, idx) => {
+                    const isCompleted = idx < current;
+                    const isCurrent = idx === current;
+                    const color = isCompleted ? step.color : isCurrent ? step.color : '#D1D5DB';
+                    return (
+                      <div key={step.label} className="flex items-center flex-1 last:flex-none">
+                        {/* circle */}
+                        <div className="flex flex-col items-center">
+                          <div
+                            className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0 transition-all"
+                            style={{
+                              backgroundColor: isCompleted || isCurrent ? color : '#F3F4F6',
+                              border: `2px solid ${color}`,
+                              color: isCompleted || isCurrent ? '#fff' : '#9CA3AF',
+                            }}
+                          >
+                            {isCompleted ? <Check className="w-4 h-4" /> : idx + 1}
+                          </div>
+                          <p
+                            className="text-xs font-medium mt-2 text-center max-w-[80px] leading-tight"
+                            style={{ color: isCompleted || isCurrent ? '#1F2937' : '#9CA3AF' }}
+                          >
+                            {step.label}
+                          </p>
+                        </div>
+                        {/* connector line (not after last) */}
+                        {idx < timelineSteps.length - 1 && (
+                          <div
+                            className="flex-1 h-0.5 mx-2 mb-6 transition-all rounded-full"
+                            style={{ backgroundColor: idx < current ? timelineSteps[idx].color : '#E5E7EB' }}
+                          />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Status + actions */}
           <div className="bg-white rounded-xl shadow p-6 flex flex-wrap items-center gap-4">
@@ -727,15 +788,15 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
               >
                 <RefreshCw className="w-5 h-5" />
               </button>
-              <div className="flex items-center gap-3 px-4 py-2 bg-white/10 rounded-lg">
-                <User className="w-5 h-5 text-white" />
-                <span className="text-sm font-medium text-white">
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-white/10 rounded-lg">
+                <UserAvatar name={profile?.contact_name} email={user?.email} size="sm" />
+                <span className="text-sm font-medium text-white hidden lg:block">
                   {profile?.contact_name || user?.email}
                 </span>
               </div>
               <button
                 onClick={() => signOut()}
-                className="text-white hover:bg-white/10 p-3 rounded-lg transition"
+                className="text-white hover:bg-white/10 p-2 rounded-lg transition"
                 title="Изход"
               >
                 <LogOut className="w-5 h-5" />

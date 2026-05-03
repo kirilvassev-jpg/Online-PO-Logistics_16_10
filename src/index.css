@@ -5,6 +5,7 @@
 @layer base {
   body {
     background-color: #F0F4F8;
+    font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   }
 
   input:focus,

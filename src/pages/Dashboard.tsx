@@ -1,0 +1,239 @@
+import { useState, useEffect } from 'react';
+import { FileText, Clock, Package, CheckCircle, ArrowRight, Truck, Warehouse, LogOut, Bell } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
+import { supabase } from '../lib/supabase';
+import { UserAvatar } from '../components/UserAvatar';
+
+interface DashboardProps {
+  onNavigateToCatalog: () => void;
+  onNavigateToLogistics?: () => void;
+  onNavigateToWarehouse?: () => void;
+}
+
+interface OrderCounts {
+  nova: number;
+  vObrabotka: number;
+  zayavena: number;
+  prikluchena: number;
+}
+
+export function Dashboard({ onNavigateToCatalog, onNavigateToLogistics, onNavigateToWarehouse }: DashboardProps) {
+  const { user, profile, signOut, isLogistics, isWarehouse } = useAuth();
+  const [counts, setCounts] = useState<OrderCounts>({ nova: 0, vObrabotka: 0, zayavena: 0, prikluchena: 0 });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadCounts();
+  }, []);
+
+  async function loadCounts() {
+    try {
+      const { data } = await supabase.from('orders').select('status');
+      if (data) {
+        setCounts({
+          nova: data.filter(o => o.status === 'pending').length,
+          vObrabotka: data.filter(o => o.status === 'processing').length,
+          zayavena: data.filter(o => o.status === 'Заявена към доставчик').length,
+          prikluchena: data.filter(o => o.status === 'completed' || o.status === 'cancelled').length,
+        });
+      }
+    } catch (e) {
+      console.error('Dashboard counts error:', e);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const cards = [
+    {
+      label: 'Нови заявки',
+      count: counts.nova,
+      color: '#2196F3',
+      bgColor: '#EFF6FF',
+      borderColor: '#BFDBFE',
+      Icon: FileText,
+    },
+    {
+      label: 'В обработка',
+      count: counts.vObrabotka,
+      color: '#F59E0B',
+      bgColor: '#FFFBEB',
+      borderColor: '#FDE68A',
+      Icon: Clock,
+    },
+    {
+      label: 'Заявени към доставчик',
+      count: counts.zayavena,
+      color: '#8B5CF6',
+      bgColor: '#F5F3FF',
+      borderColor: '#DDD6FE',
+      Icon: Package,
+    },
+    {
+      label: 'Приключени',
+      count: counts.prikluchena,
+      color: '#16A34A',
+      bgColor: '#F0FDF4',
+      borderColor: '#BBF7D0',
+      Icon: CheckCircle,
+    },
+  ];
+
+  const quickLinks = [
+    {
+      label: 'Каталог',
+      description: 'Разгледайте продуктовия каталог',
+      onClick: onNavigateToCatalog,
+      icon: FileText,
+      iconBg: '#EFF6FF',
+      iconColor: '#1A3C6E',
+      always: true,
+    },
+    {
+      label: 'Логистика',
+      description: 'Обработка на заявки',
+      onClick: onNavigateToLogistics,
+      icon: Truck,
+      iconBg: '#F5F3FF',
+      iconColor: '#8B5CF6',
+      always: false,
+      show: isLogistics && !!onNavigateToLogistics,
+    },
+    {
+      label: 'Склад',
+      description: 'Проверка на наличност',
+      onClick: onNavigateToWarehouse,
+      icon: Warehouse,
+      iconBg: '#F0FDF4',
+      iconColor: '#16A34A',
+      always: false,
+      show: isWarehouse && !!onNavigateToWarehouse,
+    },
+  ].filter(l => l.always || l.show);
+
+  return (
+    <div className="min-h-screen bg-page-bg">
+      {/* Header */}
+      <header className="bg-primary shadow-lg sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+              <div
+                className="bg-white rounded-lg px-3 py-1 flex items-center justify-center"
+                style={{ height: '50px' }}
+              >
+                <img
+                  src="/raicommerce-logo.webp"
+                  alt="Raicommerce Construction"
+                  style={{ height: '40px', width: 'auto' }}
+                  className="object-contain"
+                />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-white">Начало</h1>
+                <p className="text-xs text-blue-200 mt-0.5 font-medium tracking-wide">ОБЗОР НА ЗАЯВКИТЕ</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              {/* Notification bell for pending orders */}
+              {counts.nova > 0 && (
+                <button
+                  onClick={onNavigateToCatalog}
+                  className="relative text-white hover:bg-white/10 p-2 rounded-lg transition"
+                  title={`${counts.nova} нови заявки`}
+                >
+                  <Bell className="w-5 h-5" />
+                  <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs font-bold rounded-full w-4 h-4 flex items-center justify-center leading-none">
+                    {counts.nova > 9 ? '9+' : counts.nova}
+                  </span>
+                </button>
+              )}
+
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-white/10 rounded-lg">
+                <UserAvatar name={profile?.contact_name} email={user?.email} />
+                <span className="text-sm font-medium text-white hidden sm:block">
+                  {profile?.contact_name || user?.email}
+                </span>
+              </div>
+
+              <button
+                onClick={() => signOut()}
+                className="text-white hover:bg-white/10 p-2 rounded-lg transition"
+                title="Изход"
+              >
+                <LogOut className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+
+        {/* Summary cards */}
+        <section>
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-4">Статистика на заявките</p>
+          {loading ? (
+            <div className="flex justify-center py-12">
+              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {cards.map(({ label, count, color, bgColor, borderColor, Icon }) => (
+                <div
+                  key={label}
+                  className="bg-white rounded-xl shadow-sm card-hover p-6 flex flex-col gap-3"
+                  style={{ border: `1px solid ${borderColor}` }}
+                >
+                  <div className="flex items-center justify-between">
+                    <div
+                      className="w-11 h-11 rounded-xl flex items-center justify-center"
+                      style={{ backgroundColor: bgColor }}
+                    >
+                      <Icon className="w-5 h-5" style={{ color }} />
+                    </div>
+                    <span
+                      className="text-4xl font-extrabold tabular-nums leading-none"
+                      style={{ color }}
+                    >
+                      {count}
+                    </span>
+                  </div>
+                  <p className="text-sm font-semibold text-gray-600 leading-tight">{label}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Quick navigation */}
+        <section>
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-4">Бърз достъп</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {quickLinks.map(({ label, description, onClick, icon: Icon, iconBg, iconColor }) => (
+              <button
+                key={label}
+                onClick={onClick ?? undefined}
+                className="bg-white rounded-xl border border-gray-100 p-6 text-left hover:border-primary/50 hover:shadow-lg transition group"
+              >
+                <div
+                  className="w-11 h-11 rounded-xl flex items-center justify-center mb-4 transition"
+                  style={{ backgroundColor: iconBg }}
+                >
+                  <Icon className="w-5 h-5 transition" style={{ color: iconColor }} />
+                </div>
+                <p className="font-semibold text-gray-800 group-hover:text-primary transition">{label}</p>
+                <p className="text-xs text-gray-500 mt-1 mb-3">{description}</p>
+                <div className="flex items-center gap-1 text-xs font-semibold text-primary opacity-0 group-hover:opacity-100 transition">
+                  Отвори <ArrowRight className="w-3.5 h-3.5" />
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+
+      </main>
+    </div>
+  );
+}

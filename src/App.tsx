@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Login } from './pages/Login';
+import { Dashboard } from './pages/Dashboard';
 import { Catalog } from './pages/Catalog';
 import { AdminProducts } from './pages/AdminProducts';
 import { OrdersArchive } from './pages/OrdersArchive';
@@ -14,8 +15,8 @@ function AppContent() {
   const { user, loading } = useAuth();
 
   const [currentPage, setCurrentPage] = useState<
-    'catalog' | 'admin' | 'orders' | 'smtp' | 'password' | 'users' | 'logistics' | 'warehouse'
-  >('catalog');
+    'dashboard' | 'catalog' | 'admin' | 'orders' | 'smtp' | 'password' | 'users' | 'logistics' | 'warehouse'
+  >('dashboard');
 
   if (loading) {
     return (
@@ -30,6 +31,16 @@ function AppContent() {
 
   if (!user) {
     return <Login />;
+  }
+
+  if (currentPage === 'dashboard') {
+    return (
+      <Dashboard
+        onNavigateToCatalog={() => setCurrentPage('catalog')}
+        onNavigateToLogistics={() => setCurrentPage('logistics')}
+        onNavigateToWarehouse={() => setCurrentPage('warehouse')}
+      />
+    );
   }
 
   if (currentPage === 'catalog') {

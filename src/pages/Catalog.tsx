@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
-import { ShoppingCart, LogOut, User, Settings, Archive, Search, Truck, Warehouse, ChevronDown, Mail, Key, Users } from 'lucide-react';
+import { ShoppingCart, LogOut, Settings, Archive, Search, Truck, Warehouse, ChevronDown, Mail, Key, Users, Bell } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, Product, CartItem, OrderDetails, Category } from '../lib/supabase';
 import { ProductCard } from '../components/ProductCard';
 import { CartDrawer } from '../components/CartDrawer';
 import { OrderForm } from '../components/OrderForm';
+import { UserAvatar } from '../components/UserAvatar';
 
 interface CatalogProps {
   onNavigateToAdmin: () => void;
@@ -472,16 +473,16 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
                 )}
               </button>
 
-              <div className="flex items-center gap-3 px-4 py-2 bg-white/10 rounded-lg">
-                <User className="w-5 h-5 text-white" />
-                <span className="text-sm font-medium text-white">
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-white/10 rounded-lg">
+                <UserAvatar name={profile?.contact_name} email={user?.email} size="sm" />
+                <span className="text-sm font-medium text-white hidden lg:block">
                   {profile?.contact_name || user?.email}
                 </span>
               </div>
 
               <button
                 onClick={() => signOut()}
-                className="text-white hover:bg-white/10 p-3 rounded-lg transition"
+                className="text-white hover:bg-white/10 p-2 rounded-lg transition"
                 title="Изход"
               >
                 <LogOut className="w-5 h-5" />

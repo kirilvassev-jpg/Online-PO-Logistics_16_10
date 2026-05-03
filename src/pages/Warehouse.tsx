@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
-import { ArrowLeft, ArrowRight, LogOut, User, Save, RefreshCw, CheckCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, LogOut, Save, RefreshCw, CheckCircle } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, Order, OrderItem, OrderItemCheck } from '../lib/supabase';
+import { UserAvatar } from '../components/UserAvatar';
 
 interface WarehouseProps {
   onNavigateToCatalog: () => void;
@@ -175,11 +176,11 @@ export function Warehouse({ onNavigateToCatalog }: WarehouseProps) {
                   <ArrowLeft className="w-5 h-5" />
                   Назад
                 </button>
-                <div className="flex items-center gap-3 px-4 py-2 bg-white/10 rounded-lg">
-                  <User className="w-5 h-5 text-white" />
-                  <span className="text-sm font-medium text-white">{profile?.contact_name || user?.email}</span>
+                <div className="flex items-center gap-2 px-3 py-1.5 bg-white/10 rounded-lg">
+                  <UserAvatar name={profile?.contact_name} email={user?.email} size="sm" />
+                  <span className="text-sm font-medium text-white hidden lg:block">{profile?.contact_name || user?.email}</span>
                 </div>
-                <button onClick={() => signOut()} className="text-white hover:bg-white/10 p-3 rounded-lg transition" title="Изход">
+                <button onClick={() => signOut()} className="text-white hover:bg-white/10 p-2 rounded-lg transition" title="Изход">
                   <LogOut className="w-5 h-5" />
                 </button>
               </div>
@@ -337,11 +338,11 @@ export function Warehouse({ onNavigateToCatalog }: WarehouseProps) {
               >
                 <RefreshCw className="w-5 h-5" />
               </button>
-              <div className="flex items-center gap-3 px-4 py-2 bg-white/10 rounded-lg">
-                <User className="w-5 h-5 text-white" />
-                <span className="text-sm font-medium text-white">{profile?.contact_name || user?.email}</span>
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-white/10 rounded-lg">
+                <UserAvatar name={profile?.contact_name} email={user?.email} size="sm" />
+                <span className="text-sm font-medium text-white hidden lg:block">{profile?.contact_name || user?.email}</span>
               </div>
-              <button onClick={() => signOut()} className="text-white hover:bg-white/10 p-3 rounded-lg transition" title="Изход">
+              <button onClick={() => signOut()} className="text-white hover:bg-white/10 p-2 rounded-lg transition" title="Изход">
                 <LogOut className="w-5 h-5" />
               </button>
             </div>
@@ -396,17 +397,46 @@ export function Warehouse({ onNavigateToCatalog }: WarehouseProps) {
                         <td className="px-4 py-3 text-gray-700">{order.applicant_full_name || '—'}</td>
                         <td className="px-4 py-3 text-gray-700">{order.project_name_or_number || '—'}</td>
                         <td className="px-4 py-3 text-center text-gray-700">{total}</td>
-                        <td className="px-4 py-3 text-center">
+                        <td className="px-4 py-3 min-w-[160px]">
                           {total === 0 ? (
                             <span className="text-gray-400 text-xs">—</span>
-                          ) : allChecked ? (
-                            <span className="px-2 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">
-                              ✓ {available} налични / {toOrder} за поръчка
-                            </span>
                           ) : (
-                            <span className="px-2 py-1 rounded-full text-xs font-semibold bg-yellow-100 text-yellow-700">
-                              {checked}/{total} проверени
-                            </span>
+                            <div className="space-y-1.5">
+                              {/* Progress bar */}
+                              <div className="flex items-center gap-2">
+                                <div className="flex-1 bg-gray-100 rounded-full h-2 overflow-hidden">
+                                  <div
+                                    className="h-2 rounded-full transition-all duration-500"
+                                    style={{
+                                      width: total > 0 ? `${Math.round((checked / total) * 100)}%` : '0%',
+                                      background: allChecked ? '#16A34A' : '#F59E0B',
+                                    }}
+                                  />
+                                </div>
+                                <span className="text-xs font-semibold text-gray-500 whitespace-nowrap">
+                                  {checked}/{total}
+                                </span>
+                              </div>
+                              {/* Status pills */}
+                              {allChecked ? (
+                                <div className="flex gap-1 flex-wrap">
+                                  {available > 0 && (
+                                    <span className="px-1.5 py-0.5 rounded-full text-xs font-semibold bg-green-50 text-green-700">
+                                      ✓ {available} нал.
+                                    </span>
+                                  )}
+                                  {toOrder > 0 && (
+                                    <span className="px-1.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700">
+                                      {toOrder} за пор.
+                                    </span>
+                                  )}
+                                </div>
+                              ) : (
+                                <p className="text-xs text-gray-400">
+                                  {checked === 0 ? 'Непроверена' : 'В процес'}
+                                </p>
+                              )}
+                            </div>
                           )}
                         </td>
                         <td className="px-4 py-3 text-right">
