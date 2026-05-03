@@ -503,33 +503,29 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
               <h2 className="text-2xl font-bold text-primary">Каталог продукти</h2>
             </div>
 
-            <div className="flex flex-wrap items-start gap-4">
-              <div className="flex flex-col gap-2">
-                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Категория</span>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    onClick={() => setSelectedCategory('')}
-                    className={`px-3 py-1.5 rounded-full text-sm font-semibold transition ${
-                      selectedCategory === ''
-                        ? 'bg-primary text-white shadow-sm'
-                        : 'bg-white text-gray-600 border border-gray-300 hover:border-primary hover:text-primary'
-                    }`}
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="flex items-center gap-3">
+                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap">
+                  Категория:
+                </label>
+                <div className="relative">
+                  <select
+                    value={selectedCategory}
+                    onChange={(e) => setSelectedCategory(e.target.value)}
+                    className="appearance-none pl-4 pr-10 py-2.5 bg-white border-2 border-gray-200 rounded-xl text-sm font-medium text-gray-700 cursor-pointer transition focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 hover:border-primary/50 shadow-sm min-w-[180px]"
                   >
-                    Всички
-                  </button>
-                  {categories.map((category) => (
-                    <button
-                      key={category.id}
-                      onClick={() => setSelectedCategory(category.id)}
-                      className={`px-3 py-1.5 rounded-full text-sm font-semibold transition ${
-                        selectedCategory === category.id
-                          ? 'bg-primary text-white shadow-sm'
-                          : 'bg-white text-gray-600 border border-gray-300 hover:border-primary hover:text-primary'
-                      }`}
-                    >
-                      {category.name}
-                    </button>
-                  ))}
+                    <option value="">Всички категории</option>
+                    {categories.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </select>
+                  <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+                    <svg className="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </div>
                 </div>
               </div>
             </div>
