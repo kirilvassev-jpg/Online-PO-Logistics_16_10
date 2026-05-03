@@ -59,7 +59,7 @@ export default function AdminPassword({ onNavigateToCatalog }: AdminPasswordProp
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-page-bg">
       <div className="bg-primary py-4 mb-8 shadow-lg">
         <div className="max-w-2xl mx-auto px-4 flex items-center gap-4">
           <button

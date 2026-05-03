@@ -189,12 +189,12 @@ export function OrdersArchive({ onNavigateToCatalog }: OrdersArchiveProps) {
 
   function getStatusBadgeColor(status: string) {
     const colors = {
-      pending: 'bg-yellow-100 text-yellow-800',
-      processing: 'bg-blue-100 text-blue-800',
-      completed: 'bg-green-100 text-green-800',
-      cancelled: 'bg-red-100 text-red-800'
+      pending: 'bg-orange-50 text-orange-700 border border-orange-200',
+      processing: 'bg-blue-50 text-blue-700 border border-blue-200',
+      completed: 'bg-green-50 text-green-700 border border-green-200',
+      cancelled: 'bg-red-50 text-red-700 border border-red-200'
     };
-    return colors[status as keyof typeof colors] || 'bg-gray-100 text-gray-800';
+    return colors[status as keyof typeof colors] || 'bg-gray-50 text-gray-600 border border-gray-200';
   }
 
   function getStatusText(status: string) {
@@ -223,7 +223,7 @@ export function OrdersArchive({ onNavigateToCatalog }: OrdersArchiveProps) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-page-bg">
       <header className="bg-primary shadow-lg sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center justify-between">

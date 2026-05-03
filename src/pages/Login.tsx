@@ -33,8 +33,8 @@ export function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-primary flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8">
+    <div className="min-h-screen flex items-center justify-center p-4" style={{ background: 'linear-gradient(135deg, #1A3C6E 0%, #0F2548 50%, #2196F3 100%)' }}>
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8 border border-blue-100">
         <div className="flex flex-col items-center justify-center mb-8">
           <div className="bg-white rounded-lg px-4 py-2 mb-4">
             <img
@@ -61,7 +61,7 @@ export function Login() {
           type="button"
           onClick={handleMicrosoftSignIn}
           disabled={loading}
-          className="w-full flex items-center justify-center gap-3 border border-gray-300 bg-white text-gray-700 py-3 px-4 rounded-lg font-semibold hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition shadow-sm"
+          className="btn-3d w-full flex items-center justify-center gap-3 border border-gray-300 bg-white text-gray-700 py-3 px-4 rounded-lg font-semibold hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition"
         >
           <svg width="20" height="20" viewBox="0 0 21 21" xmlns="http://www.w3.org/2000/svg">
             <rect x="1" y="1" width="9" height="9" fill="#f25022"/>

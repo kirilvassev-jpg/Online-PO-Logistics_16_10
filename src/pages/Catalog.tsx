@@ -360,7 +360,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
   const cartItemCount = cartItems.length;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-page-bg">
       <header className="bg-primary shadow-lg sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center justify-between">
@@ -461,7 +461,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
               )}
               <button
                 onClick={() => setIsCartOpen(true)}
-                className="relative bg-accent text-white px-4 py-2 rounded-lg font-semibold hover:bg-accent-dark transition flex items-center gap-2 shadow-md"
+                className="relative btn-3d btn-gradient-accent text-white px-4 py-2 rounded-lg font-semibold transition flex items-center gap-2"
               >
                 <ShoppingCart className="w-5 h-5" />
                 <span className="hidden sm:inline">Количка</span>
@@ -503,26 +503,35 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
               <h2 className="text-2xl font-bold text-primary">Каталог продукти</h2>
             </div>
 
-            <div className="flex flex-wrap items-center gap-4">
-              <div className="flex items-center gap-2">
-                <label className="text-sm font-semibold text-gray-700 whitespace-nowrap">
-                  Категория:
-                </label>
-                <select
-                  value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-accent focus:border-transparent transition bg-white"
-                >
-                  <option value="">Всички</option>
+            <div className="flex flex-wrap items-start gap-4">
+              <div className="flex flex-col gap-2">
+                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Категория</span>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    onClick={() => setSelectedCategory('')}
+                    className={`px-3 py-1.5 rounded-full text-sm font-semibold transition ${
+                      selectedCategory === ''
+                        ? 'bg-primary text-white shadow-sm'
+                        : 'bg-white text-gray-600 border border-gray-300 hover:border-primary hover:text-primary'
+                    }`}
+                  >
+                    Всички
+                  </button>
                   {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
+                    <button
+                      key={category.id}
+                      onClick={() => setSelectedCategory(category.id)}
+                      className={`px-3 py-1.5 rounded-full text-sm font-semibold transition ${
+                        selectedCategory === category.id
+                          ? 'bg-primary text-white shadow-sm'
+                          : 'bg-white text-gray-600 border border-gray-300 hover:border-primary hover:text-primary'
+                      }`}
+                    >
                       {category.name}
-                    </option>
+                    </button>
                   ))}
-                </select>
+                </div>
               </div>
-
-
             </div>
 
             <div className="relative max-w-2xl">

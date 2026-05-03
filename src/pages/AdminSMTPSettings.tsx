@@ -104,14 +104,14 @@ export default function AdminSMTPSettings() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-page-bg flex items-center justify-center">
         <div className="text-gray-600">Зареждане...</div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-page-bg">
       <div className="bg-primary py-4 mb-8 shadow-lg">
         <div className="max-w-2xl mx-auto px-4 flex items-center gap-4">
           <div className="bg-white rounded-lg px-3 py-1 flex items-center justify-center" style={{ height: '50px' }}>

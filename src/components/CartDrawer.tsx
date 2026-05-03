@@ -148,14 +148,14 @@ export function CartDrawer({
             <div className="grid grid-cols-2 gap-3">
               <button
                 onClick={onBackToCatalog}
-                className="bg-gray-600 text-white py-4 rounded-lg font-semibold hover:bg-gray-700 transition flex items-center justify-center gap-2 shadow-lg"
+                className="btn-3d btn-gradient-primary text-white py-4 rounded-lg font-semibold transition flex items-center justify-center gap-2"
               >
                 <ArrowLeft className="w-5 h-5" />
                 Обратно
               </button>
               <button
                 onClick={handleClearCart}
-                className="bg-red-600 text-white py-4 rounded-lg font-semibold hover:bg-red-700 transition flex items-center justify-center gap-2 shadow-lg"
+                className="btn-3d btn-gradient-danger text-white py-4 rounded-lg font-semibold transition flex items-center justify-center gap-2"
               >
                 <Trash className="w-5 h-5" />
                 Изчисти
@@ -164,7 +164,7 @@ export function CartDrawer({
 
             <button
               onClick={onExport}
-              className="w-full bg-accent text-white py-4 rounded-lg font-semibold hover:bg-accent-dark transition flex items-center justify-center gap-2 shadow-lg"
+              className="w-full btn-3d btn-gradient-accent text-white py-4 rounded-lg font-semibold transition flex items-center justify-center gap-2"
             >
               <Send className="w-5 h-5" />
               Изпрати заявката

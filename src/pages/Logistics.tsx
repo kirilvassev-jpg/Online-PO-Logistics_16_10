@@ -27,10 +27,17 @@ const STATUS_OPTIONS: LogisticsStatus[] = [
 ];
 
 const STATUS_COLORS: Record<LogisticsStatus, string> = {
-  'Нова': 'bg-blue-100 text-blue-800',
-  'В обработка': 'bg-yellow-100 text-yellow-800',
-  'Заявена към доставчик': 'bg-orange-100 text-orange-800',
-  'Приключена': 'bg-green-100 text-green-800',
+  'Нова': 'bg-blue-50 text-blue-700 border border-blue-200',
+  'В обработка': 'bg-orange-50 text-orange-700 border border-orange-200',
+  'Заявена към доставчик': 'bg-purple-50 text-purple-700 border border-purple-200',
+  'Приключена': 'bg-green-50 text-green-700 border border-green-200',
+};
+
+const STATUS_LEFT_BORDER: Record<LogisticsStatus, string> = {
+  'Нова': '#2196F3',
+  'В обработка': '#FF9800',
+  'Заявена към доставчик': '#9C27B0',
+  'Приключена': '#4CAF50',
 };
 
 interface ItemState {
@@ -39,9 +46,9 @@ interface ItemState {
 }
 
 const WAREHOUSE_STATUS_COLORS: Record<string, string> = {
-  'Непроверено': 'bg-gray-100 text-gray-500',
-  'Налично в склада': 'bg-green-100 text-green-700',
-  'За поръчка': 'bg-red-100 text-red-700',
+  'Непроверено': 'bg-gray-50 text-gray-500 border border-gray-200',
+  'Налично в склада': 'bg-green-50 text-green-700 border border-green-200',
+  'За поръчка': 'bg-red-50 text-red-700 border border-red-200',
 };
 
 export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
@@ -289,7 +296,7 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
   if (selectedOrder) {
     const items: OrderItem[] = selectedOrder.items || [];
     return (
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-page-bg">
         <header className="bg-primary shadow-lg sticky top-0 z-30">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
             <div className="flex items-center justify-between">
@@ -378,7 +385,7 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
             <button
               onClick={handleSaveStatus}
               disabled={savingStatus}
-              className="bg-primary text-white px-5 py-2 rounded-lg font-semibold hover:bg-primary/90 transition flex items-center gap-2 disabled:opacity-60"
+              className="btn-3d btn-gradient-success text-white px-5 py-2 rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-60"
             >
               <Save className="w-4 h-4" />
               {savingStatus ? 'Запазване...' : 'Запази статус'}
@@ -386,7 +393,7 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
             <button
               onClick={openPoModal}
               disabled={generatingExcel}
-              className="bg-accent text-white px-5 py-2 rounded-lg font-semibold hover:bg-accent/90 transition flex items-center gap-2 disabled:opacity-60"
+              className="btn-3d btn-gradient-accent text-white px-5 py-2 rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-60"
             >
               <Download className="w-4 h-4" />
               {generatingExcel ? 'Генериране...' : 'Генерирай поръчка към доставчик'}
@@ -415,14 +422,14 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="bg-gray-50">
+                <thead className="bg-blue-50">
                   <tr>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">За заявяване</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Статус склад</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Код</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Наименование</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Мерна единица</th>
-                    <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 uppercase">Количество</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-blue-700 uppercase tracking-wider">За заявяване</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-blue-700 uppercase tracking-wider">Статус склад</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-blue-700 uppercase tracking-wider">Код</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-blue-700 uppercase tracking-wider">Наименование</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-blue-700 uppercase tracking-wider">Мерна единица</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold text-blue-700 uppercase tracking-wider">Количество</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -664,14 +671,14 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
               <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-200">
                 <button
                   onClick={() => setShowPoModal(false)}
-                  className="px-5 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 transition text-sm font-semibold"
+                  className="btn-3d btn-gradient-danger text-white px-5 py-2 rounded-lg transition text-sm font-semibold"
                 >
                   Отказ
                 </button>
                 <button
                   onClick={handleGenerateExcel}
                   disabled={generatingExcel}
-                  className="bg-accent text-white px-6 py-2 rounded-lg font-semibold hover:bg-accent/90 transition flex items-center gap-2 disabled:opacity-60 text-sm"
+                  className="btn-3d btn-gradient-success text-white px-6 py-2 rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-60 text-sm"
                 >
                   <Download className="w-4 h-4" />
                   {generatingExcel ? 'Генериране...' : 'Изтегли Excel'}
@@ -684,9 +691,9 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
     );
   }
 
-  // ─── Orders List View ────────────────────────────────────────────────────────
+  // ─── Orders List View ────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-page-bg">
       <header className="bg-primary shadow-lg sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center justify-between">
@@ -695,7 +702,14 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
                 <img src="/raicommerce-logo.webp" alt="Raicommerce Construction" style={{ height: '40px', width: 'auto' }} className="object-contain" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-white">Обработка на заявки</h1>
+                <h1 className="text-2xl font-bold text-white flex items-center gap-3">
+                  Обработка на заявки
+                  {!loading && (
+                    <span className="bg-white/20 text-white text-sm font-semibold px-2.5 py-1 rounded-full">
+                      {orders.length} заявки
+                    </span>
+                  )}
+                </h1>
               </div>
             </div>
             <div className="flex items-center gap-4">
@@ -744,16 +758,16 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
         ) : (
           <div className="bg-white rounded-xl shadow overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-gray-50">
+              <table className="w-full text-sm table-striped">
+                <thead className="bg-blue-50">
                   <tr>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">OrderId</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Дата</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Направление</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Обект / Възлагане</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Заявител</th>
-                    <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Брой артикули</th>
-                    <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Статус</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-blue-700 uppercase tracking-wider">OrderId</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-blue-700 uppercase tracking-wider">Дата</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-blue-700 uppercase tracking-wider">Направление</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-blue-700 uppercase tracking-wider">Обект / Възлагане</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-blue-700 uppercase tracking-wider">Заявител</th>
+                    <th className="px-4 py-3 text-center text-xs font-semibold text-blue-700 uppercase tracking-wider">Брой артикули</th>
+                    <th className="px-4 py-3 text-center text-xs font-semibold text-blue-700 uppercase tracking-wider">Статус</th>
                     <th className="px-4 py-3"></th>
                   </tr>
                 </thead>
@@ -761,7 +775,11 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
                   {orders.map(order => {
                     const logStatus = mapStatusToLogistics(order.status);
                     return (
-                      <tr key={order.id} className="hover:bg-gray-50 transition">
+                      <tr
+                        key={order.id}
+                        className="transition cursor-pointer"
+                        style={{ borderLeft: `4px solid ${STATUS_LEFT_BORDER[logStatus]}` }}
+                      >
                         <td className="px-4 py-3 font-mono text-xs text-gray-500">{order.id.slice(0, 8)}…</td>
                         <td className="px-4 py-3 text-gray-700 whitespace-nowrap">{formatDate(order.created_at)}</td>
                         <td className="px-4 py-3 text-gray-700">{order.direction || '—'}</td>

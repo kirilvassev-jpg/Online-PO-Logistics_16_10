@@ -8,7 +8,7 @@ interface ProductCardProps {
 
 export function ProductCard({ product, onAddToCart }: ProductCardProps) {
   return (
-    <div className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 p-6 border-2 border-gray-100 hover:border-accent">
+    <div className="card-hover bg-gradient-to-br from-white to-blue-50 rounded-xl shadow-md p-6 border border-blue-100 hover:border-accent">
       <div className="flex items-start justify-between mb-4">
         <div className="flex-1">
           <div className="text-sm font-medium text-accent mb-1">
@@ -29,7 +29,7 @@ export function ProductCard({ product, onAddToCart }: ProductCardProps) {
 
         <button
           onClick={() => onAddToCart(product)}
-          className="bg-accent text-white px-5 py-3 rounded-lg font-semibold hover:bg-accent-dark transition transform hover:scale-105 active:scale-95 flex items-center gap-2 shadow-md"
+          className="btn-3d btn-gradient-success text-white px-5 py-3 rounded-lg font-semibold transition flex items-center gap-2"
         >
           <Plus className="w-5 h-5" />
           Добави

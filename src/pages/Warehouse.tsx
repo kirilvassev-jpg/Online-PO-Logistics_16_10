@@ -16,9 +16,9 @@ const WAREHOUSE_STATUS_OPTIONS: WarehouseStatus[] = [
 ];
 
 const WAREHOUSE_STATUS_COLORS: Record<WarehouseStatus, string> = {
-  'Непроверено': 'bg-gray-100 text-gray-600',
-  'Налично в склада': 'bg-green-100 text-green-700',
-  'За поръчка': 'bg-red-100 text-red-700',
+  'Непроверено': 'bg-gray-50 text-gray-500 border border-gray-200',
+  'Налично в склада': 'bg-green-50 text-green-700 border border-green-200',
+  'За поръчка': 'bg-red-50 text-red-700 border border-red-200',
 };
 
 export function Warehouse({ onNavigateToCatalog }: WarehouseProps) {
@@ -154,7 +154,7 @@ export function Warehouse({ onNavigateToCatalog }: WarehouseProps) {
     const uncheckedCount = Object.values(itemStatuses).filter(s => s === 'Непроверено').length;
 
     return (
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-page-bg">
         <header className="bg-primary shadow-lg sticky top-0 z-30">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
             <div className="flex items-center justify-between">
@@ -225,7 +225,7 @@ export function Warehouse({ onNavigateToCatalog }: WarehouseProps) {
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className="bg-primary text-white px-5 py-2 rounded-lg font-semibold hover:bg-primary/90 transition flex items-center gap-2 disabled:opacity-60"
+                className="btn-3d btn-gradient-success text-white px-5 py-2 rounded-lg font-semibold transition flex items-center gap-2 disabled:opacity-60"
               >
                 <Save className="w-4 h-4" />
                 {saving ? 'Запазване...' : 'Запази проверката'}
@@ -239,22 +239,22 @@ export function Warehouse({ onNavigateToCatalog }: WarehouseProps) {
               <h2 className="text-lg font-bold text-gray-800">Материали</h2>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-gray-50">
+              <table className="w-full text-sm table-striped">
+                <thead className="bg-blue-50">
                   <tr>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">#</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Код</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Наименование</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">М.Е.</th>
-                    <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 uppercase">Кол.</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Статус склад</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-blue-700 uppercase tracking-wider">#</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-blue-700 uppercase tracking-wider">Код</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-blue-700 uppercase tracking-wider">Наименование</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-blue-700 uppercase tracking-wider">М.Е.</th>
+                    <th className="px-4 py-3 text-right text-xs font-semibold text-blue-700 uppercase tracking-wider">Кол.</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-blue-700 uppercase tracking-wider">Статус склад</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {items.map((item: OrderItem, idx: number) => {
                     const status = itemStatuses[idx] || 'Непроверено';
                     return (
-                      <tr key={idx} className="hover:bg-gray-50 transition">
+                      <tr key={idx} className="transition">
                         <td className="px-4 py-3 text-gray-400 text-xs">{idx + 1}</td>
                         <td className="px-4 py-3 font-mono text-gray-700">
                           {(item as any).code || (item as any).code_bora || '—'}
@@ -263,20 +263,38 @@ export function Warehouse({ onNavigateToCatalog }: WarehouseProps) {
                         <td className="px-4 py-3 text-gray-600">{item.unit}</td>
                         <td className="px-4 py-3 text-right font-semibold text-gray-800">{item.quantity}</td>
                         <td className="px-4 py-3">
-                          <select
-                            value={status}
-                            onChange={e =>
-                              setItemStatuses(prev => ({
-                                ...prev,
-                                [idx]: e.target.value as WarehouseStatus,
-                              }))
-                            }
-                            className={`px-3 py-1 rounded-full text-xs font-semibold border-0 outline-none cursor-pointer ${WAREHOUSE_STATUS_COLORS[status]}`}
-                          >
-                            {WAREHOUSE_STATUS_OPTIONS.map(s => (
-                              <option key={s} value={s}>{s}</option>
-                            ))}
-                          </select>
+                          <div className="flex gap-1 flex-wrap">
+                            <button
+                              onClick={() => setItemStatuses(prev => ({ ...prev, [idx]: 'Налично в склада' }))}
+                              className={`px-2 py-1 rounded-full text-xs font-semibold transition ${
+                                status === 'Налично в склада'
+                                  ? 'bg-green-500 text-white shadow-sm'
+                                  : 'bg-green-50 text-green-700 hover:bg-green-100'
+                              }`}
+                            >
+                              Налично
+                            </button>
+                            <button
+                              onClick={() => setItemStatuses(prev => ({ ...prev, [idx]: 'За поръчка' }))}
+                              className={`px-2 py-1 rounded-full text-xs font-semibold transition ${
+                                status === 'За поръчка'
+                                  ? 'bg-red-500 text-white shadow-sm'
+                                  : 'bg-red-50 text-red-700 hover:bg-red-100'
+                              }`}
+                            >
+                              За поръчка
+                            </button>
+                            <button
+                              onClick={() => setItemStatuses(prev => ({ ...prev, [idx]: 'Непроверено' }))}
+                              className={`px-2 py-1 rounded-full text-xs font-semibold transition ${
+                                status === 'Непроверено'
+                                  ? 'bg-gray-400 text-white shadow-sm'
+                                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                              }`}
+                            >
+                              Непроверено
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -292,7 +310,7 @@ export function Warehouse({ onNavigateToCatalog }: WarehouseProps) {
 
   // ─── Orders List View ─────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-page-bg">
       <header className="bg-primary shadow-lg sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center justify-between">
@@ -344,16 +362,16 @@ export function Warehouse({ onNavigateToCatalog }: WarehouseProps) {
         ) : (
           <div className="bg-white rounded-xl shadow overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="bg-gray-50">
+              <table className="w-full text-sm table-striped">
+                <thead className="bg-blue-50">
                   <tr>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">OrderId</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Дата</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Направление</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Заявител</th>
-                    <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Обект</th>
-                    <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Брой арт.</th>
-                    <th className="px-4 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Статус проверка</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-blue-700 uppercase tracking-wider">OrderId</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-blue-700 uppercase tracking-wider">Дата</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-blue-700 uppercase tracking-wider">Направление</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-blue-700 uppercase tracking-wider">Заявител</th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold text-blue-700 uppercase tracking-wider">Обект</th>
+                    <th className="px-4 py-3 text-center text-xs font-semibold text-blue-700 uppercase tracking-wider">Брой арт.</th>
+                    <th className="px-4 py-3 text-center text-xs font-semibold text-blue-700 uppercase tracking-wider">Статус проверка</th>
                     <th className="px-4 py-3"></th>
                   </tr>
                 </thead>
@@ -361,8 +379,17 @@ export function Warehouse({ onNavigateToCatalog }: WarehouseProps) {
                   {orders.map(order => {
                     const { checked, total, available, toOrder } = getOrderProgress(order);
                     const allChecked = total > 0 && checked === total;
+                    const borderColor = total === 0 ? '#9CA3AF'
+                      : checked === 0 ? '#9CA3AF'
+                      : allChecked && toOrder === 0 ? '#4CAF50'
+                      : allChecked ? '#FF9800'
+                      : '#FF9800';
                     return (
-                      <tr key={order.id} className="hover:bg-gray-50 transition">
+                      <tr
+                        key={order.id}
+                        className="transition cursor-pointer"
+                        style={{ borderLeft: `4px solid ${borderColor}` }}
+                      >
                         <td className="px-4 py-3 font-mono text-xs text-gray-500">{order.id.slice(0, 8)}…</td>
                         <td className="px-4 py-3 text-gray-700 whitespace-nowrap">{formatDate(order.created_at)}</td>
                         <td className="px-4 py-3 text-gray-700">{order.direction || '—'}</td>

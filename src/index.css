@@ -1,3 +1,73 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #F0F4F8;
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: #2196F3 !important;
+    box-shadow: 0 0 0 3px rgba(33, 150, 243, 0.15);
+  }
+}
+
+@layer components {
+  /* 3D button effect */
+  .btn-3d {
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2), 0 1px 3px rgba(0, 0, 0, 0.1);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  }
+
+  .btn-3d:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 15px rgba(0, 0, 0, 0.25), 0 3px 6px rgba(0, 0, 0, 0.15);
+  }
+
+  .btn-3d:active:not(:disabled) {
+    transform: translateY(0);
+    box-shadow: none;
+  }
+
+  /* Gradient button backgrounds */
+  .btn-gradient-primary {
+    background: linear-gradient(135deg, #1A3C6E 0%, #2563EB 100%);
+  }
+
+  .btn-gradient-success {
+    background: linear-gradient(135deg, #16A34A 0%, #4CAF50 100%);
+  }
+
+  .btn-gradient-danger {
+    background: linear-gradient(135deg, #DC2626 0%, #F44336 100%);
+  }
+
+  .btn-gradient-accent {
+    background: linear-gradient(135deg, #1565C0 0%, #2196F3 100%);
+  }
+
+  /* Card hover lift */
+  .card-hover {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .card-hover:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 24px rgba(33, 150, 243, 0.12), 0 4px 8px rgba(0, 0, 0, 0.08);
+  }
+}
+
+@layer utilities {
+  /* Alternating table row colors */
+  .table-striped tbody tr:nth-child(even) {
+    background-color: rgba(239, 246, 255, 0.4);
+  }
+
+  .table-striped tbody tr:hover {
+    background-color: #EFF6FF;
+  }
+}
