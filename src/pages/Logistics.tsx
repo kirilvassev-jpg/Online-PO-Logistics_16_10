@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { ArrowLeft, ArrowRight, LogOut, Download, Save, RefreshCw, X, Check } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { ArrowLeft, ArrowRight, LogOut, Download, Save, RefreshCw, X, Check, Bell } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, Order, OrderItem, OrderItemCheck } from '../lib/supabase';
 import { UserAvatar } from '../components/UserAvatar';
@@ -98,6 +98,8 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
   const [todayGenerated, setTodayGenerated] = useState(0);
   const [statusFilter, setStatusFilter] = useState<LogisticsStatus | null>(null);
   const [allOrderChecks, setAllOrderChecks] = useState<Record<string, string[]>>({});
+  const [newOrdersBadge, setNewOrdersBadge] = useState(0);
+  const knownOrderIdsRef = useRef<Set<string> | null>(null);
 
   useEffect(() => {
     if (!isLogistics) {
@@ -107,6 +109,58 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
     }
     loadOrders();
   }, [isLogistics, onNavigateToCatalog]);
+
+  // Request notification permission and subscribe to new orders
+  useEffect(() => {
+    if (!isLogistics) return;
+
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission();
+    }
+
+    const channel = supabase
+      .channel('logistics-new-orders')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'orders' },
+        (payload) => {
+          const newOrder = payload.new as Order;
+          if (knownOrderIdsRef.current && !knownOrderIdsRef.current.has(newOrder.id)) {
+            knownOrderIdsRef.current.add(newOrder.id);
+            setNewOrdersBadge(prev => prev + 1);
+            if ('Notification' in window && Notification.permission === 'granted') {
+              const items = (newOrder.items || []).length;
+              const notif = new Notification('Нова заявка!', {
+                body: `${newOrder.applicant_full_name || 'Непознат'} — ${items} арт. | ${newOrder.project_name_or_number || ''}`,
+                icon: '/raicommerce-logo.webp',
+                badge: '/raicommerce-logo.webp',
+                tag: `order-${newOrder.id}`,
+              } as NotificationOptions);
+              notif.onclick = () => {
+                window.focus();
+                setNewOrdersBadge(0);
+              };
+            }
+            loadOrders();
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [isLogistics]);
+
+  // Update document title with badge count
+  useEffect(() => {
+    if (newOrdersBadge > 0) {
+      document.title = `(${newOrdersBadge}) Нова заявка | Логистика`;
+    } else {
+      document.title = 'Логистика';
+    }
+    return () => { document.title = 'Логистика'; };
+  }, [newOrdersBadge]);
 
   function getWarehouseSubStatus(orderId: string): string | null {
     const statuses = allOrderChecks[orderId];
@@ -137,6 +191,11 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
 
       const loadedOrders: Order[] = ordersRes.data || [];
       setOrders(loadedOrders);
+
+      // Track known order IDs for new-order detection
+      if (knownOrderIdsRef.current === null) {
+        knownOrderIdsRef.current = new Set(loadedOrders.map(o => o.id));
+      }
 
       // Today's stats
       const checkedOrderIds = new Set((checksRes.data || []).map((r: any) => r.order_id));
@@ -803,6 +862,16 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
                     <span className="bg-white/20 text-white text-sm font-semibold px-2.5 py-1 rounded-full">
                       {orders.length} заявки
                     </span>
+                  )}
+                  {newOrdersBadge > 0 && (
+                    <button
+                      onClick={() => setNewOrdersBadge(0)}
+                      className="relative flex items-center gap-1.5 bg-red-500 hover:bg-red-600 text-white text-sm font-bold px-3 py-1 rounded-full animate-pulse transition"
+                      title="Нови заявки — натисни за изчистване"
+                    >
+                      <Bell className="w-4 h-4" />
+                      {newOrdersBadge} нов{newOrdersBadge === 1 ? 'а' : 'и'}
+                    </button>
                   )}
                 </h1>
               </div>
