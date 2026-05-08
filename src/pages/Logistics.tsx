@@ -2,18 +2,10 @@ import { useState, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, LogOut, Download, Save, RefreshCw, X, Check, Bell } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { supabase, Order, OrderItem, OrderItemCheck } from '../lib/supabase';
+import { supabase, Order, OrderItem, OrderItemCheck, LogisticsContact } from '../lib/supabase';
 import { UserAvatar } from '../components/UserAvatar';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
-
-const LOGISTICS_CONTACTS = [
-  { name: 'Димитрина Младенова', title: 'Експерт Логистика', phone: '+359 88 531 8186', email: 'd.mladenova@raicommerce.bg' },
-  { name: 'Кирил Васев', title: 'Директор Логистика', phone: '+359 88 644 32 75', email: 'k.vassev@raicommerce.bg' },
-  { name: 'Мария Козарева', title: 'Старши експерт Логистика', phone: '+359 88 531 8186', email: 'm.kozareva@raicommerce.bg' },
-  { name: 'Милен Медаров', title: 'Специалист Закупуване', phone: '+359 88 236 4794', email: 'mi.medarov@raicommerce.bg' },
-  { name: 'Николай Динчов', title: 'Мениджър доставки и складиране', phone: '+359 88 921 9093', email: 'n.dinchov@raicommerce.bg' },
-];
 
 interface LogisticsProps {
   onNavigateToCatalog: () => void;
@@ -77,9 +69,11 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
   const [poLogisticsTitle, setPoLogisticsTitle] = useState('');
   const [poLogisticsPhone, setPoLogisticsPhone] = useState('');
   const [poLogisticsEmail, setPoLogisticsEmail] = useState('');
+  const [logisticsContacts, setLogisticsContacts] = useState<LogisticsContact[]>([]);
 
   function selectLogisticsContact(idx: number) {
-    const c = LOGISTICS_CONTACTS[idx];
+    const c = logisticsContacts[idx];
+    if (!c) return;
     setPoLogisticsIndex(idx);
     setPoLogisticsContact(c.name);
     setPoLogisticsTitle(c.title);
@@ -89,7 +83,7 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
 
   // Initialise logistics fields from current user when modal opens
   function openPoModal() {
-    const matchIdx = LOGISTICS_CONTACTS.findIndex(c => c.email === user?.email);
+    const matchIdx = logisticsContacts.findIndex(c => c.email === user?.email);
     const idx = matchIdx >= 0 ? matchIdx : 0;
     selectLogisticsContact(idx);
     setShowPoModal(true);
@@ -109,6 +103,7 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
       return;
     }
     loadOrders();
+    loadLogisticsContacts();
   }, [isLogistics, onNavigateToCatalog]);
 
   // Request notification permission and subscribe to new orders
@@ -217,6 +212,17 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
       toast.error('Грешка при зареждане на заявките');
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function loadLogisticsContacts() {
+    const { data, error } = await supabase
+      .from('logistics_contacts')
+      .select('*')
+      .order('sort_order');
+
+    if (!error && data) {
+      setLogisticsContacts(data as LogisticsContact[]);
     }
   }
 
@@ -731,7 +737,7 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
                         onChange={e => selectLogisticsContact(Number(e.target.value))}
                         className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent focus:border-transparent bg-white"
                       >
-                        {LOGISTICS_CONTACTS.map((c, i) => (
+                        {logisticsContacts.map((c, i) => (
                           <option key={i} value={i}>{c.name} — {c.title}</option>
                         ))}
                       </select>

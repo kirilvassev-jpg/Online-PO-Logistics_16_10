@@ -51,6 +51,16 @@ export type Product = {
   created_at: string;
 };
 
+export type LogisticsContact = {
+  id: string;
+  name: string;
+  title: string;
+  phone: string;
+  email: string;
+  sort_order: number;
+  created_at: string;
+};
+
 export type OrderItemCheck = {
   id: string;
   order_id: string;
