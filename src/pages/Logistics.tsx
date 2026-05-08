@@ -94,6 +94,9 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
     setShowPoModal(true);
   }
 
+  const [todayChecked, setTodayChecked] = useState(0);
+  const [todayGenerated, setTodayGenerated] = useState(0);
+
   useEffect(() => {
     if (!isLogistics) {
       alert('Нямате права за достъп до тази страница.');
@@ -106,18 +109,25 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
   async function loadOrders() {
     try {
       setLoading(true);
-      const { data, error } = await supabase
-        .from('orders')
-        .select('*')
-        .order('created_at', { ascending: false });
+      const todayStart = new Date();
+      todayStart.setHours(0, 0, 0, 0);
 
-      if (error) {
-        console.error('Supabase error details:', JSON.stringify(error));
-        throw error;
-      }
+      const [ordersRes, checksRes] = await Promise.all([
+        supabase.from('orders').select('*').order('created_at', { ascending: false }),
+        supabase.from('order_item_checks').select('order_id').gte('checked_at', todayStart.toISOString()),
+      ]);
 
-      console.log('Orders loaded:', data);
-      setOrders(data || []);
+      if (ordersRes.error) throw ordersRes.error;
+
+      const loadedOrders: Order[] = ordersRes.data || [];
+      setOrders(loadedOrders);
+
+      // Today's stats
+      const checkedOrderIds = new Set((checksRes.data || []).map((r: any) => r.order_id));
+      setTodayChecked(checkedOrderIds.size);
+      setTodayGenerated(
+        loadedOrders.filter(o => o.status === 'Заявена към доставчик' || mapStatusToLogistics(o.status) === 'Заявена към доставчик').length
+      );
     } catch (err) {
       console.error('Full error:', JSON.stringify(err));
       alert('Грешка при зареждане на заявките');
@@ -779,7 +789,7 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
                 className="bg-white/10 text-white px-4 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-2"
               >
                 <ArrowLeft className="w-5 h-5" />
-                Каталог
+                Върни
               </button>
               <button
                 onClick={loadOrders}
@@ -806,7 +816,52 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        {/* Today's dashboard */}
+        {!loading && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="bg-white rounded-xl shadow p-5 flex items-center gap-4">
+              <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
+                <span className="text-2xl font-bold text-blue-700">{orders.length}</span>
+              </div>
+              <div>
+                <p className="text-xs text-gray-500 uppercase font-semibold">Общо заявки</p>
+                <p className="text-sm font-semibold text-gray-800">всички</p>
+              </div>
+            </div>
+            <div className="bg-white rounded-xl shadow p-5 flex items-center gap-4">
+              <div className="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center flex-shrink-0">
+                <span className="text-2xl font-bold text-yellow-700">{todayChecked}</span>
+              </div>
+              <div>
+                <p className="text-xs text-gray-500 uppercase font-semibold">Проверени от склад</p>
+                <p className="text-sm font-semibold text-gray-800">днес</p>
+              </div>
+            </div>
+            <div className="bg-white rounded-xl shadow p-5 flex items-center gap-4">
+              <div className="w-12 h-12 rounded-full bg-purple-100 flex items-center justify-center flex-shrink-0">
+                <span className="text-2xl font-bold text-purple-700">{todayGenerated}</span>
+              </div>
+              <div>
+                <p className="text-xs text-gray-500 uppercase font-semibold">Заявени към доставчик</p>
+                <p className="text-sm font-semibold text-gray-800">всички</p>
+              </div>
+            </div>
+            <div className="bg-white rounded-xl shadow p-5 flex items-center gap-4">
+              <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
+                <span className="text-2xl font-bold text-green-700">
+                  {orders.filter(o => mapStatusToLogistics(o.status) === 'Приключена').length}
+                </span>
+              </div>
+              <div>
+                <p className="text-xs text-gray-500 uppercase font-semibold">Приключени</p>
+                <p className="text-sm font-semibold text-gray-800">всички</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Orders table */}
         {loading ? (
           <div className="flex items-center justify-center py-20">
             <div className="text-center">
