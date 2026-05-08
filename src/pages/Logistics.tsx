@@ -96,6 +96,7 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
 
   const [todayChecked, setTodayChecked] = useState(0);
   const [todayGenerated, setTodayGenerated] = useState(0);
+  const [statusFilter, setStatusFilter] = useState<LogisticsStatus | null>(null);
 
   useEffect(() => {
     if (!isLogistics) {
@@ -820,7 +821,11 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
         {/* Today's dashboard */}
         {!loading && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="bg-white rounded-xl shadow p-5 flex items-center gap-4">
+            {/* All */}
+            <button
+              onClick={() => setStatusFilter(null)}
+              className={`bg-white rounded-xl shadow p-5 flex items-center gap-4 text-left transition ring-2 ${statusFilter === null ? 'ring-blue-400' : 'ring-transparent hover:ring-blue-200'}`}
+            >
               <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
                 <span className="text-2xl font-bold text-blue-700">{orders.length}</span>
               </div>
@@ -828,7 +833,8 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
                 <p className="text-xs text-gray-500 uppercase font-semibold">Общо заявки</p>
                 <p className="text-sm font-semibold text-gray-800">всички</p>
               </div>
-            </div>
+            </button>
+            {/* Warehouse checked today */}
             <div className="bg-white rounded-xl shadow p-5 flex items-center gap-4">
               <div className="w-12 h-12 rounded-full bg-yellow-100 flex items-center justify-center flex-shrink-0">
                 <span className="text-2xl font-bold text-yellow-700">{todayChecked}</span>
@@ -838,16 +844,26 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
                 <p className="text-sm font-semibold text-gray-800">днес</p>
               </div>
             </div>
-            <div className="bg-white rounded-xl shadow p-5 flex items-center gap-4">
+            {/* Ordered to supplier */}
+            <button
+              onClick={() => setStatusFilter(f => f === 'Заявена към доставчик' ? null : 'Заявена към доставчик')}
+              className={`bg-white rounded-xl shadow p-5 flex items-center gap-4 text-left transition ring-2 ${statusFilter === 'Заявена към доставчик' ? 'ring-purple-400' : 'ring-transparent hover:ring-purple-200'}`}
+            >
               <div className="w-12 h-12 rounded-full bg-purple-100 flex items-center justify-center flex-shrink-0">
                 <span className="text-2xl font-bold text-purple-700">{todayGenerated}</span>
               </div>
               <div>
                 <p className="text-xs text-gray-500 uppercase font-semibold">Заявени към доставчик</p>
-                <p className="text-sm font-semibold text-gray-800">всички</p>
+                <p className="text-sm font-semibold text-gray-800 flex items-center gap-1">
+                  Преглед <ArrowRight className="w-3.5 h-3.5" />
+                </p>
               </div>
-            </div>
-            <div className="bg-white rounded-xl shadow p-5 flex items-center gap-4">
+            </button>
+            {/* Completed */}
+            <button
+              onClick={() => setStatusFilter(f => f === 'Приключена' ? null : 'Приключена')}
+              className={`bg-white rounded-xl shadow p-5 flex items-center gap-4 text-left transition ring-2 ${statusFilter === 'Приключена' ? 'ring-green-400' : 'ring-transparent hover:ring-green-200'}`}
+            >
               <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
                 <span className="text-2xl font-bold text-green-700">
                   {orders.filter(o => mapStatusToLogistics(o.status) === 'Приключена').length}
@@ -855,9 +871,29 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
               </div>
               <div>
                 <p className="text-xs text-gray-500 uppercase font-semibold">Приключени</p>
-                <p className="text-sm font-semibold text-gray-800">всички</p>
+                <p className="text-sm font-semibold text-gray-800 flex items-center gap-1">
+                  Преглед <ArrowRight className="w-3.5 h-3.5" />
+                </p>
               </div>
-            </div>
+            </button>
+          </div>
+        )}
+
+        {/* Active filter banner */}
+        {statusFilter && (
+          <div className="flex items-center gap-3 bg-white border border-gray-200 rounded-xl px-4 py-3 shadow-sm">
+            <span className="text-sm text-gray-600">
+              Показват се заявки со статус:
+            </span>
+            <span className={`px-2 py-1 rounded-full text-xs font-semibold ${STATUS_COLORS[statusFilter]}`}>
+              {statusFilter}
+            </span>
+            <button
+              onClick={() => setStatusFilter(null)}
+              className="ml-auto text-xs text-gray-500 hover:text-gray-800 underline"
+            >
+              Покажи всички
+            </button>
           </div>
         )}
 
@@ -888,36 +924,38 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {orders.map(order => {
-                    const logStatus = mapStatusToLogistics(order.status);
-                    return (
-                      <tr
-                        key={order.id}
-                        className="transition cursor-pointer"
-                        style={{ borderLeft: `4px solid ${STATUS_LEFT_BORDER[logStatus]}` }}
-                      >
-                        <td className="px-4 py-3 font-mono text-xs text-gray-500">{order.id.slice(0, 8)}…</td>
-                        <td className="px-4 py-3 text-gray-700 whitespace-nowrap">{formatDate(order.created_at)}</td>
-                        <td className="px-4 py-3 text-gray-700">{order.direction || '—'}</td>
-                        <td className="px-4 py-3 text-gray-700">{order.project_name_or_number || '—'}</td>
-                        <td className="px-4 py-3 text-gray-700">{order.applicant_full_name || '—'}</td>
-                        <td className="px-4 py-3 text-center text-gray-700">{(order.items || []).length}</td>
-                        <td className="px-4 py-3 text-center">
-                          <span className={`px-2 py-1 rounded-full text-xs font-semibold ${STATUS_COLORS[logStatus]}`}>
-                            {logStatus}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <button
-                            onClick={() => openOrder(order)}
-                            className="text-accent hover:text-accent/80 font-semibold flex items-center gap-1 ml-auto"
-                          >
-                            Отвори <ArrowRight className="w-4 h-4" />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                  {orders
+                    .filter(o => !statusFilter || mapStatusToLogistics(o.status) === statusFilter)
+                    .map(order => {
+                      const logStatus = mapStatusToLogistics(order.status);
+                      return (
+                        <tr
+                          key={order.id}
+                          className="transition cursor-pointer"
+                          style={{ borderLeft: `4px solid ${STATUS_LEFT_BORDER[logStatus]}` }}
+                        >
+                          <td className="px-4 py-3 font-mono text-xs text-gray-500">{order.id.slice(0, 8)}…</td>
+                          <td className="px-4 py-3 text-gray-700 whitespace-nowrap">{formatDate(order.created_at)}</td>
+                          <td className="px-4 py-3 text-gray-700">{order.direction || '—'}</td>
+                          <td className="px-4 py-3 text-gray-700">{order.project_name_or_number || '—'}</td>
+                          <td className="px-4 py-3 text-gray-700">{order.applicant_full_name || '—'}</td>
+                          <td className="px-4 py-3 text-center text-gray-700">{(order.items || []).length}</td>
+                          <td className="px-4 py-3 text-center">
+                            <span className={`px-2 py-1 rounded-full text-xs font-semibold ${STATUS_COLORS[logStatus]}`}>
+                              {logStatus}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <button
+                              onClick={() => openOrder(order)}
+                              className="text-accent hover:text-accent/80 font-semibold flex items-center gap-1 ml-auto"
+                            >
+                              Отвори <ArrowRight className="w-4 h-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                 </tbody>
               </table>
             </div>
