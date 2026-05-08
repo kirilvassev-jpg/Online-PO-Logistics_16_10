@@ -130,6 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
+    localStorage.removeItem('raicommerce_cart');
     await supabase.auth.signOut();
   }
 
