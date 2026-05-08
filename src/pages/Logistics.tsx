@@ -8,6 +8,8 @@ import { UserAvatar } from '../components/UserAvatar';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
+const LOG_PAGE_SIZE = 30;
+
 type LogisticsStatus = 'Нова' | 'В обработка' | 'Заявена към доставчик' | 'Приключена';
 
 const STATUS_OPTIONS: LogisticsStatus[] = [
@@ -93,6 +95,11 @@ export function Logistics() {
   const [allOrderChecks, setAllOrderChecks] = useState<Record<string, string[]>>({});
   const [newOrdersBadge, setNewOrdersBadge] = useState(0);
   const knownOrderIdsRef = useRef<Set<string> | null>(null);
+  const offsetRef = useRef(0);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const [orderStats, setOrderStats] = useState({ total: 0, pending: 0, ordered: 0, completed: 0 });
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   useEffect(() => {
     if (!isLogistics) {
@@ -100,9 +107,27 @@ export function Logistics() {
       navigate('/catalog');
       return;
     }
-    loadOrders();
+    loadStats();
     loadLogisticsContacts();
   }, [isLogistics]);
+
+  // Reload orders when isLogistics becomes true or statusFilter changes (server-side filter)
+  useEffect(() => {
+    if (!isLogistics) return;
+    offsetRef.current = 0;
+    loadOrders(true);
+  }, [isLogistics, statusFilter]);
+
+  // IntersectionObserver for infinite scroll
+  useEffect(() => {
+    if (!sentinelRef.current || !hasMore || loadingMore) return;
+    const observer = new IntersectionObserver(
+      (entries) => { if (entries[0].isIntersecting) loadOrders(false); },
+      { rootMargin: '300px' }
+    );
+    observer.observe(sentinelRef.current);
+    return () => observer.disconnect();
+  }, [hasMore, loadingMore]);
 
   // Request notification permission and subscribe to new orders
   useEffect(() => {
@@ -135,7 +160,7 @@ export function Logistics() {
                 setNewOrdersBadge(0);
               };
             }
-            loadOrders();
+            loadStats();
           }
         }
       )
@@ -169,36 +194,48 @@ export function Logistics() {
     return null;
   }
 
-  async function loadOrders() {
+  async function loadStats() {
     try {
-      setLoading(true);
       const todayStart = new Date();
       todayStart.setHours(0, 0, 0, 0);
 
-      const [ordersRes, checksRes, allChecksRes] = await Promise.all([
-        supabase.from('orders').select('*').order('created_at', { ascending: false }),
+      const [allOrdersRes, checksRes, allChecksRes] = await Promise.all([
+        supabase.from('orders').select('id, status'),
         supabase.from('order_item_checks').select('order_id').gte('checked_at', todayStart.toISOString()),
         supabase.from('order_item_checks').select('order_id, warehouse_status'),
       ]);
 
-      if (ordersRes.error) throw ordersRes.error;
+      if (allOrdersRes.error) throw allOrdersRes.error;
 
-      const loadedOrders: Order[] = ordersRes.data || [];
-      setOrders(loadedOrders);
+      const allOrders = allOrdersRes.data || [];
 
-      // Track known order IDs for new-order detection
+      // Keep knownOrderIdsRef up to date for realtime new-order detection
       if (knownOrderIdsRef.current === null) {
-        knownOrderIdsRef.current = new Set(loadedOrders.map(o => o.id));
+        knownOrderIdsRef.current = new Set(allOrders.map((o: any) => o.id));
+      } else {
+        allOrders.forEach((o: any) => knownOrderIdsRef.current!.add(o.id));
       }
 
-      // Today's stats
+      // Compute dashboard stats
+      const pending = allOrders.filter((o: any) => {
+        const s = mapStatusToLogistics(o.status);
+        return s === 'Нова' || s === 'В обработка';
+      }).length;
+      const ordered = allOrders.filter((o: any) =>
+        mapStatusToLogistics(o.status) === 'Заявена към доставчик'
+      ).length;
+      const completed = allOrders.filter((o: any) =>
+        mapStatusToLogistics(o.status) === 'Приключена'
+      ).length;
+
+      setOrderStats({ total: allOrders.length, pending, ordered, completed });
+      setTodayGenerated(ordered);
+
+      // Today's checked
       const checkedOrderIds = new Set((checksRes.data || []).map((r: any) => r.order_id));
       setTodayChecked(checkedOrderIds.size);
-      setTodayGenerated(
-        loadedOrders.filter(o => mapStatusToLogistics(o.status) === 'Заявена към доставчик').length
-      );
 
-      // Group all warehouse checks by order_id
+      // All warehouse checks grouped by order_id
       const checksMap: Record<string, string[]> = {};
       for (const row of (allChecksRes.data || [])) {
         if (!checksMap[row.order_id]) checksMap[row.order_id] = [];
@@ -206,10 +243,53 @@ export function Logistics() {
       }
       setAllOrderChecks(checksMap);
     } catch (err) {
+      console.error('Error loading stats:', JSON.stringify(err));
+    }
+  }
+
+  async function loadOrders(reset = false) {
+    try {
+      if (reset) {
+        setLoading(true);
+      } else {
+        setLoadingMore(true);
+      }
+
+      const from = offsetRef.current;
+      const to = from + LOG_PAGE_SIZE - 1;
+
+      let query = supabase
+        .from('orders')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .range(from, to);
+
+      // Server-side status filter
+      if (statusFilter === 'pending') {
+        query = query.in('status', ['pending', 'processing']);
+      } else if (statusFilter === 'Заявена към доставчик') {
+        query = query.eq('status', 'Заявена към доставчик');
+      } else if (statusFilter === 'Приключена') {
+        query = query.in('status', ['completed', 'cancelled']);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+
+      const results = data || [];
+      if (reset) {
+        setOrders(results);
+      } else {
+        setOrders(prev => [...prev, ...results]);
+      }
+      offsetRef.current = from + results.length;
+      setHasMore(results.length === LOG_PAGE_SIZE);
+    } catch (err) {
       console.error('Full error:', JSON.stringify(err));
       toast.error('Грешка при зареждане на заявките');
     } finally {
       setLoading(false);
+      setLoadingMore(false);
     }
   }
 
@@ -865,7 +945,7 @@ export function Logistics() {
                   Обработка на заявки
                   {!loading && (
                     <span className="bg-white/20 text-white text-sm font-semibold px-2.5 py-1 rounded-full">
-                      {orders.length} заявки
+                      {orderStats.total} заявки
                     </span>
                   )}
                   {newOrdersBadge > 0 && (
@@ -890,7 +970,7 @@ export function Logistics() {
                 Върни
               </button>
               <button
-                onClick={loadOrders}
+                onClick={() => { offsetRef.current = 0; loadStats(); loadOrders(true); }}
                 className="bg-white/10 text-white px-4 py-2 rounded-lg hover:bg-white/20 transition"
                 title="Обнови"
               >
@@ -924,7 +1004,7 @@ export function Logistics() {
               className={`bg-white rounded-xl shadow p-5 flex items-center gap-4 text-left transition ring-2 ${statusFilter === null ? 'ring-blue-400' : 'ring-transparent hover:ring-blue-200'}`}
             >
               <div className="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
-                <span className="text-2xl font-bold text-blue-700">{orders.length}</span>
+                <span className="text-2xl font-bold text-blue-700">{orderStats.total}</span>
               </div>
               <div>
                 <p className="text-xs text-gray-500 uppercase font-semibold">Общо заявки</p>
@@ -938,7 +1018,7 @@ export function Logistics() {
             >
               <div className="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center flex-shrink-0">
                 <span className="text-2xl font-bold text-orange-700">
-                  {orders.filter(o => mapStatusToLogistics(o.status) === 'Нова' || mapStatusToLogistics(o.status) === 'В обработка').length}
+                  {orderStats.pending}
                 </span>
               </div>
               <div>
@@ -980,7 +1060,7 @@ export function Logistics() {
             >
               <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
                 <span className="text-2xl font-bold text-green-700">
-                  {orders.filter(o => mapStatusToLogistics(o.status) === 'Приключена').length}
+                  {orderStats.completed}
                 </span>
               </div>
               <div>
@@ -1046,16 +1126,7 @@ export function Logistics() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {orders
-                    .filter(o => {
-                      if (!statusFilter) return true;
-                      if (statusFilter === 'pending') {
-                        const s = mapStatusToLogistics(o.status);
-                        return s === 'Нова' || s === 'В обработка';
-                      }
-                      return mapStatusToLogistics(o.status) === statusFilter;
-                    })
-                    .map(order => {
+                  {orders.map(order => {
                       const logStatus = mapStatusToLogistics(order.status);
                       const warehouseSub = getWarehouseSubStatus(order.id);
                       const warehouseSubColor =
@@ -1100,6 +1171,16 @@ export function Logistics() {
                 </tbody>
               </table>
             </div>
+          </div>
+        )}
+        {(hasMore || loadingMore) && (
+          <div ref={sentinelRef} className="flex justify-center py-8">
+            {loadingMore && (
+              <div className="flex items-center gap-2 text-gray-500">
+                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-accent"></div>
+                <span className="text-sm">Зареждане на още заявки...</span>
+              </div>
+            )}
           </div>
         )}
       </main>

@@ -11,6 +11,7 @@ import { UserAvatar } from '../components/UserAvatar';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const CART_STORAGE_KEY = 'raicommerce_cart';
+const PAGE_SIZE = 24;
 
 function loadCartFromStorage(): CartItem[] {
   try {
@@ -36,6 +37,10 @@ export function Catalog() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const offsetRef = useRef(0);
+  const sentinelRef = useRef<HTMLDivElement>(null);
   const [orderDetails, setOrderDetails] = useState<OrderDetails>({
     direction: '',
     applicantFullName: '',
@@ -79,7 +84,8 @@ export function Catalog() {
   useEffect(() => {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => {
-      loadProducts(controller.signal);
+      offsetRef.current = 0;
+      loadProducts(controller.signal, true);
     }, 300);
 
     return () => {
@@ -88,14 +94,34 @@ export function Catalog() {
     };
   }, [searchQuery, selectedCategory]);
 
-  async function loadProducts(signal?: AbortSignal) {
+  useEffect(() => {
+    if (!sentinelRef.current || !hasMore || loadingMore || searching) return;
+    const observer = new IntersectionObserver(
+      (entries) => { if (entries[0].isIntersecting) loadProducts(undefined, false); },
+      { rootMargin: '400px' }
+    );
+    observer.observe(sentinelRef.current);
+    return () => observer.disconnect();
+  }, [hasMore, loadingMore, searching]);
+
+  async function loadProducts(signal?: AbortSignal, reset = false) {
     try {
-      setSearching(true);
+      if (reset) {
+        setSearching(true);
+      } else {
+        setLoadingMore(true);
+      }
+
+      const from = offsetRef.current;
+      const to = from + PAGE_SIZE - 1;
 
       let query = supabase
         .from('products')
         .select('*')
-        .abortSignal(signal!);
+        .range(from, to)
+        .order('code_bora');
+
+      if (signal) query = query.abortSignal(signal);
 
       if (isFilterActive(selectedCategory)) {
         query = query.eq('category_id', selectedCategory);
@@ -105,8 +131,6 @@ export function Catalog() {
         query = query.or(`code_bora.ilike.%${searchQuery}%,name.ilike.%${searchQuery}%`);
       }
 
-      query = query.order('code_bora');
-
       const { data, error } = await query;
 
       if (error) {
@@ -114,7 +138,14 @@ export function Catalog() {
         throw error;
       }
 
-      setFilteredProducts(data || []);
+      const results = data || [];
+      if (reset) {
+        setFilteredProducts(results);
+      } else {
+        setFilteredProducts(prev => [...prev, ...results]);
+      }
+      offsetRef.current = from + results.length;
+      setHasMore(results.length === PAGE_SIZE);
     } catch (error: any) {
       if (error?.name === 'AbortError') return;
       console.error('Error loading products:', error);
@@ -122,6 +153,7 @@ export function Catalog() {
       if (!signal?.aborted) {
         setLoading(false);
         setSearching(false);
+        setLoadingMore(false);
       }
     }
   }
@@ -565,15 +597,25 @@ export function Catalog() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  onAddToCart={addToCart}
-                />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredProducts.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    onAddToCart={addToCart}
+                  />
+                ))}
+              </div>
+              <div ref={sentinelRef} className="flex justify-center py-8">
+                {loadingMore && (
+                  <div className="flex items-center gap-2 text-gray-500">
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-accent"></div>
+                    <span className="text-sm">Зареждане на още продукти...</span>
+                  </div>
+                )}
+              </div>
+            </>
           )}
         </div>
       </main>
