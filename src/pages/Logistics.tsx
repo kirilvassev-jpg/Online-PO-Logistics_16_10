@@ -97,6 +97,7 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
   const [todayChecked, setTodayChecked] = useState(0);
   const [todayGenerated, setTodayGenerated] = useState(0);
   const [statusFilter, setStatusFilter] = useState<LogisticsStatus | null>(null);
+  const [allOrderChecks, setAllOrderChecks] = useState<Record<string, string[]>>({});
 
   useEffect(() => {
     if (!isLogistics) {
@@ -107,15 +108,29 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
     loadOrders();
   }, [isLogistics, onNavigateToCatalog]);
 
+  function getWarehouseSubStatus(orderId: string): string | null {
+    const statuses = allOrderChecks[orderId];
+    if (!statuses || statuses.length === 0) return null;
+    const checked = statuses.filter(s => s !== 'Непроверено');
+    if (checked.length === 0) return null;
+    const hasInStock = checked.some(s => s === 'Налично в склада');
+    const hasToOrder = checked.some(s => s === 'За поръчка');
+    if (hasInStock && hasToOrder) return 'Склад + поръчка';
+    if (hasInStock) return 'Налични от склад';
+    if (hasToOrder) return 'За поръчка към доставчик';
+    return null;
+  }
+
   async function loadOrders() {
     try {
       setLoading(true);
       const todayStart = new Date();
       todayStart.setHours(0, 0, 0, 0);
 
-      const [ordersRes, checksRes] = await Promise.all([
+      const [ordersRes, checksRes, allChecksRes] = await Promise.all([
         supabase.from('orders').select('*').order('created_at', { ascending: false }),
         supabase.from('order_item_checks').select('order_id').gte('checked_at', todayStart.toISOString()),
+        supabase.from('order_item_checks').select('order_id, warehouse_status'),
       ]);
 
       if (ordersRes.error) throw ordersRes.error;
@@ -129,6 +144,14 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
       setTodayGenerated(
         loadedOrders.filter(o => o.status === 'Заявена към доставчик' || mapStatusToLogistics(o.status) === 'Заявена към доставчик').length
       );
+
+      // Group all warehouse checks by order_id
+      const checksMap: Record<string, string[]> = {};
+      for (const row of (allChecksRes.data || [])) {
+        if (!checksMap[row.order_id]) checksMap[row.order_id] = [];
+        checksMap[row.order_id].push(row.warehouse_status);
+      }
+      setAllOrderChecks(checksMap);
     } catch (err) {
       console.error('Full error:', JSON.stringify(err));
       alert('Грешка при зареждане на заявките');
@@ -928,6 +951,11 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
                     .filter(o => !statusFilter || mapStatusToLogistics(o.status) === statusFilter)
                     .map(order => {
                       const logStatus = mapStatusToLogistics(order.status);
+                      const warehouseSub = getWarehouseSubStatus(order.id);
+                      const warehouseSubColor =
+                        warehouseSub === 'Налични от склад' ? 'bg-green-50 text-green-700 border border-green-200' :
+                        warehouseSub === 'За поръчка към доставчик' ? 'bg-red-50 text-red-700 border border-red-200' :
+                        warehouseSub === 'Склад + поръчка' ? 'bg-amber-50 text-amber-700 border border-amber-200' : '';
                       return (
                         <tr
                           key={order.id}
@@ -941,9 +969,16 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
                           <td className="px-4 py-3 text-gray-700">{order.applicant_full_name || '—'}</td>
                           <td className="px-4 py-3 text-center text-gray-700">{(order.items || []).length}</td>
                           <td className="px-4 py-3 text-center">
-                            <span className={`px-2 py-1 rounded-full text-xs font-semibold ${STATUS_COLORS[logStatus]}`}>
-                              {logStatus}
-                            </span>
+                            <div className="flex flex-col items-center gap-1">
+                              <span className={`px-2 py-1 rounded-full text-xs font-semibold ${STATUS_COLORS[logStatus]}`}>
+                                {logStatus}
+                              </span>
+                              {warehouseSub && (
+                                <span className={`px-2 py-1 rounded-full text-xs font-semibold ${warehouseSubColor}`}>
+                                  {warehouseSub}
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td className="px-4 py-3 text-right">
                             <button
