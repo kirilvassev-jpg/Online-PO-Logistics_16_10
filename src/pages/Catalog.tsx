@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { toast } from 'sonner';
 import { ShoppingCart, LogOut, Settings, Archive, Search, Truck, Warehouse, ChevronDown, Mail, Key, Users, Bell } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, Product, CartItem, OrderDetails, Category } from '../lib/supabase';
@@ -187,12 +188,12 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
 
   async function sendOrder() {
     if (!orderDetails.direction || !orderDetails.applicantFullName || !orderDetails.applicantPosition || !orderDetails.technicalContact || !orderDetails.receivingContact || !orderDetails.projectNameOrNumber || !orderDetails.desiredDate || !orderDetails.deliveryAddress) {
-      alert('Моля, попълнете всички задължителни полета!');
+      toast.error('Моля, попълнете всички задължителни полета!');
       return;
     }
 
     if (cartItems.length === 0) {
-      alert('Моля, добавете поне един материал в количката!');
+      toast.error('Моля, добавете поне един материал в количката!');
       return;
     }
 
@@ -223,7 +224,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
       const { data: { session } } = await supabase.auth.getSession();
 
       if (!session) {
-        alert('Моля, влезте отново в профила си.');
+        toast.error('Моля, влезте отново в профила си.');
         return;
       }
 
@@ -337,7 +338,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
         console.log('Excel file downloaded:', result.fileName);
       }
 
-      alert(result.message || 'Заявката е изпратена успешно!');
+      toast.success(result.message || 'Заявката е изпратена успешно!');
       clearCart();
       setOrderDetails({
         direction: '',
@@ -354,7 +355,7 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
       setIsCartOpen(false);
     } catch (error: any) {
       console.error('Error sending order:', error);
-      alert('Грешка при изпращане на заявката: ' + error.message);
+      toast.error('Грешка при изпращане на заявката: ' + error.message);
     }
   }
 

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, LogOut, Download, Save, RefreshCw, X, Check, Bell } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, Order, OrderItem, OrderItemCheck } from '../lib/supabase';
@@ -103,7 +104,7 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
 
   useEffect(() => {
     if (!isLogistics) {
-      alert('Нямате права за достъп до тази страница.');
+      toast.error('Нямате права за достъп до тази страница.');
       onNavigateToCatalog();
       return;
     }
@@ -213,7 +214,7 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
       setAllOrderChecks(checksMap);
     } catch (err) {
       console.error('Full error:', JSON.stringify(err));
-      alert('Грешка при зареждане на заявките');
+      toast.error('Грешка при зареждане на заявките');
     } finally {
       setLoading(false);
     }
@@ -288,10 +289,10 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
         )
       );
       setSelectedOrder(prev => prev ? { ...prev, status: mapStatusFromLogistics(currentStatus) as Order['status'] } : null);
-      alert('Статусът е запазен успешно.');
+      toast.success('Статусът е запазен успешно.');
     } catch (error: any) {
       console.error('Error saving status:', error);
-      alert('Грешка при запазване на статуса: ' + error.message);
+      toast.error('Грешка при запазване на статуса: ' + error.message);
     } finally {
       setSavingStatus(false);
     }
@@ -311,7 +312,7 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
     });
 
     if (checkedItems.length === 0) {
-      alert(hasChecks
+      toast.error(hasChecks
         ? 'Няма материали със статус "За поръчка" от склада.'
         : 'Няма маркирани материали за заявяване.');
       return;
@@ -321,7 +322,7 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
     setShowPoModal(false);
     try {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { alert('Моля, влезте отново.'); return; }
+      if (!session) { toast.error('Моля, влезте отново.'); return; }
 
       const payload = {
         order_id: selectedOrder.id,
@@ -372,7 +373,7 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
       URL.revokeObjectURL(url);
     } catch (err: any) {
       console.error('Excel generation error:', err);
-      alert('Грешка при генериране на Excel: ' + err.message);
+      toast.error('Грешка при генериране на Excel: ' + err.message);
     } finally {
       setGeneratingExcel(false);
     }

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { toast } from 'sonner';
 import { ArrowLeft, LogOut, User, Download, RefreshCw, Search, Filter } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, Order, OrderItem } from '../lib/supabase';
@@ -19,7 +20,7 @@ export function OrdersArchive({ onNavigateToCatalog }: OrdersArchiveProps) {
 
   useEffect(() => {
     if (!isAdmin) {
-      alert('Нямате права за достъп до тази страница.');
+      toast.error('Нямате права за достъп до тази страница.');
       onNavigateToCatalog();
       return;
     }
@@ -41,7 +42,7 @@ export function OrdersArchive({ onNavigateToCatalog }: OrdersArchiveProps) {
       setOrders(data || []);
     } catch (error) {
       console.error('Error loading orders:', error);
-      alert('Грешка при зареждане на заявките');
+      toast.error('Грешка при зареждане на заявките');
     } finally {
       setLoading(false);
     }
@@ -74,12 +75,12 @@ export function OrdersArchive({ onNavigateToCatalog }: OrdersArchiveProps) {
         .eq('id', orderId);
 
       if (error) throw error;
-      alert('Статусът е променен успешно');
+      toast.success('Статусът е променен успешно');
       loadOrders();
       setChangingStatusId(null);
     } catch (error: any) {
       console.error('Error updating status:', error);
-      alert('Грешка при промяна на статуса: ' + error.message);
+      toast.error('Грешка при промяна на статуса: ' + error.message);
     }
   }
 

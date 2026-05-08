@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, LogOut, Save, RefreshCw, CheckCircle } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, Order, OrderItem, OrderItemCheck } from '../lib/supabase';
@@ -33,7 +34,7 @@ export function Warehouse({ onNavigateToCatalog }: WarehouseProps) {
 
   useEffect(() => {
     if (!isWarehouse) {
-      alert('Нямате права за достъп до тази страница.');
+      toast.error('Нямате права за достъп до тази страница.');
       onNavigateToCatalog();
       return;
     }
@@ -65,7 +66,7 @@ export function Warehouse({ onNavigateToCatalog }: WarehouseProps) {
       setChecksMap(map);
     } catch (err: any) {
       console.error('Error loading warehouse data:', err);
-      alert('Грешка при зареждане: ' + err.message);
+      toast.error('Грешка при зареждане: ' + err.message);
     } finally {
       setLoading(false);
     }
@@ -120,11 +121,11 @@ export function Warehouse({ onNavigateToCatalog }: WarehouseProps) {
       })) as OrderItemCheck[];
       setChecksMap(prev => ({ ...prev, [selectedOrder.id]: updatedChecks }));
 
-      alert('Проверката е запазена успешно.');
+      toast.success('Проверката е запазена успешно.');
       closeOrder();
     } catch (err: any) {
       console.error('Error saving checks:', err);
-      alert('Грешка при запазване: ' + err.message);
+      toast.error('Грешка при запазване: ' + err.message);
     } finally {
       setSaving(false);
     }

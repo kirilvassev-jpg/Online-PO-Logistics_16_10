@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { toast } from 'sonner';
 import { Plus, CreditCard as Edit2, Trash2, Save, X, Package, ArrowLeft, LogOut, User, Upload, AlertTriangle } from 'lucide-react';
 import { supabase, Product, Category } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -28,7 +29,7 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
 
   useEffect(() => {
     if (!isAdmin) {
-      alert('Нямате права за достъп до тази страница.');
+      toast.error('Нямате права за достъп до тази страница.');
       onNavigateToCatalog();
       return;
     }
@@ -48,7 +49,7 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
       setProducts(data || []);
     } catch (error) {
       console.error('Error loading products:', error);
-      alert('Грешка при зареждане на материалите');
+      toast.error('Грешка при зареждане на материалите');
     } finally {
       setLoading(false);
     }
@@ -65,7 +66,7 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
       setCategories(data || []);
     } catch (error) {
       console.error('Error loading categories:', error);
-      alert('Грешка при зареждане на категориите');
+      toast.error('Грешка при зареждане на категориите');
     }
   }
 
@@ -93,7 +94,7 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
 
   async function handleSave() {
     if (!formData.code_bora || !formData.name || !formData.unit) {
-      alert('Моля, попълнете всички полета');
+      toast.error('Моля, попълнете всички полета');
       return;
     }
 
@@ -112,21 +113,21 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
           .eq('id', editingId);
 
         if (error) throw error;
-        alert('Материалът е актуализиран успешно');
+        toast.success('Материалът е актуализиран успешно');
       } else {
         const { error } = await supabase
           .from('products')
           .insert(productData);
 
         if (error) throw error;
-        alert('Материалът е създаден успешно');
+        toast.success('Материалът е създаден успешно');
       }
 
       resetForm();
       loadProducts();
     } catch (error: any) {
       console.error('Error saving product:', error);
-      alert('Грешка при запазване: ' + error.message);
+      toast.error('Грешка при запазване: ' + error.message);
     }
   }
 
@@ -193,7 +194,7 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
       });
 
       console.log('=== DELETE OPERATION SUCCESS ===');
-      alert('Материалът е изтрит успешно');
+      toast.success('Материалът е изтрит успешно');
     } catch (error: any) {
       console.error('=== DELETE OPERATION FAILED ===');
       console.error('Error type:', error.constructor.name);
@@ -210,7 +211,7 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
         userMessage += error.message;
       }
 
-      alert(userMessage);
+      toast.error(userMessage);
     }
   }
 
@@ -248,12 +249,12 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
       }
 
       console.log('=== CLEAR MATERIALS SUCCESS ===');
-      alert(result.message);
+      toast.success(result.message);
       loadProducts();
     } catch (error: any) {
       console.error('=== CLEAR MATERIALS ERROR ===');
       console.error('Error:', error);
-      alert('Грешка при изчистване: ' + (error.message || 'Неизвестна грешка'));
+      toast.error('Грешка при изчистване: ' + (error.message || 'Неизвестна грешка'));
     } finally {
       setClearing(false);
       console.log('=== CLEAR MATERIALS END ===');
@@ -265,7 +266,7 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
     if (!file) return;
 
     if (!file.name.endsWith('.xlsx') && !file.name.endsWith('.xls')) {
-      alert('Моля, изберете валиден Excel файл (.xlsx или .xls)');
+      toast.error('Моля, изберете валиден Excel файл (.xlsx или .xls)');
       event.target.value = '';
       return;
     }
@@ -351,7 +352,7 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
         }
       }
 
-      alert(message);
+      toast.success(message);
       loadProducts();
     } catch (error: any) {
       console.error('=== CRITICAL IMPORT ERROR ===');
@@ -360,7 +361,7 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
       console.error('Error stack:', error.stack);
       console.error('Full error:', error);
 
-      alert(error.message || 'Критична грешка при импорт');
+      toast.error(error.message || 'Критична грешка при импорт');
     } finally {
       setImporting(false);
       event.target.value = '';

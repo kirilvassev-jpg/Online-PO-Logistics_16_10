@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Toaster } from 'sonner';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
@@ -93,6 +94,7 @@ function App() {
   return (
     <AuthProvider>
       <AppContent />
+      <Toaster position="top-right" richColors closeButton />
     </AuthProvider>
   );
 }
