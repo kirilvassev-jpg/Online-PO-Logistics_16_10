@@ -20,6 +20,9 @@ export default function AdminSMTPSettings() {
     smtp_pass: '',
     is_active: true,
   });
+  // Дали потребителят е въвел нова парола — не зареждаме старата от DB
+  const [passChanged, setPassChanged] = useState(false);
+  const [hasExistingPass, setHasExistingPass] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -32,16 +35,19 @@ export default function AdminSMTPSettings() {
   const loadSettings = async () => {
     try {
       setLoading(true);
+      // Зареждаме без smtp_pass — паролата не трябва да напуска сървъра към браузъра
       const { data, error } = await supabase
         .from('smtp_settings')
-        .select('*')
+        .select('id, smtp_host, smtp_port, smtp_user, is_active')
         .eq('is_active', true)
         .maybeSingle();
 
       if (error) throw error;
 
       if (data) {
-        setSettings(data);
+        setSettings(prev => ({ ...prev, ...data, smtp_pass: '' }));
+        setHasExistingPass(true);
+        setPassChanged(false);
       }
     } catch (error: any) {
       console.error('Error loading SMTP settings:', error);
@@ -56,24 +62,34 @@ export default function AdminSMTPSettings() {
       setSaving(true);
       setMessage(null);
 
-      if (!settings.smtp_host || !settings.smtp_user || !settings.smtp_pass) {
+      // Паролата е задължителна само при нов запис или ако е сменена
+      const requirePass = !settings.id || passChanged;
+      if (!settings.smtp_host || !settings.smtp_user || (requirePass && !settings.smtp_pass)) {
         setMessage({ type: 'error', text: 'Моля, попълнете всички задължителни полета' });
         return;
       }
 
       if (settings.id) {
+        const updatePayload: Record<string, string> = {
+          smtp_host: settings.smtp_host,
+          smtp_port: settings.smtp_port,
+          smtp_user: settings.smtp_user,
+          updated_at: new Date().toISOString(),
+        };
+        // Включваме паролата само ако е сменена
+        if (passChanged && settings.smtp_pass) {
+          updatePayload.smtp_pass = settings.smtp_pass;
+        }
+
         const { error } = await supabase
           .from('smtp_settings')
-          .update({
-            smtp_host: settings.smtp_host,
-            smtp_port: settings.smtp_port,
-            smtp_user: settings.smtp_user,
-            smtp_pass: settings.smtp_pass,
-            updated_at: new Date().toISOString(),
-          })
+          .update(updatePayload)
           .eq('id', settings.id);
 
         if (error) throw error;
+        setPassChanged(false);
+        setHasExistingPass(true);
+        setSettings(prev => ({ ...prev, smtp_pass: '' }));
       } else {
         await supabase.from('smtp_settings').update({ is_active: false }).eq('is_active', true);
 
@@ -86,11 +102,15 @@ export default function AdminSMTPSettings() {
             smtp_pass: settings.smtp_pass,
             is_active: true,
           })
-          .select()
+          .select('id, smtp_host, smtp_port, smtp_user, is_active')
           .single();
 
         if (error) throw error;
-        if (data) setSettings(data);
+        if (data) {
+          setSettings(prev => ({ ...prev, ...data, smtp_pass: '' }));
+          setHasExistingPass(true);
+          setPassChanged(false);
+        }
       }
 
       setMessage({ type: 'success', text: 'SMTP настройките са запазени успешно!' });
@@ -194,8 +214,11 @@ export default function AdminSMTPSettings() {
                 <input
                   type={showPassword ? 'text' : 'password'}
                   value={settings.smtp_pass}
-                  onChange={(e) => setSettings({ ...settings, smtp_pass: e.target.value })}
-                  placeholder="••••••••"
+                  onChange={(e) => {
+                    setSettings({ ...settings, smtp_pass: e.target.value });
+                    setPassChanged(true);
+                  }}
+                  placeholder={hasExistingPass && !passChanged ? '(непроменена)' : '••••••••'}
                   className="w-full px-4 py-2 pr-12 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
                 <button
