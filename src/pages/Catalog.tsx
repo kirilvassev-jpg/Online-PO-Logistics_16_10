@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ShoppingCart, LogOut, Settings, Archive, Search, Truck, Warehouse, ChevronDown, Mail, Key, Users, Bell } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -7,16 +8,6 @@ import { ProductCard } from '../components/ProductCard';
 import { CartDrawer } from '../components/CartDrawer';
 import { OrderForm } from '../components/OrderForm';
 import { UserAvatar } from '../components/UserAvatar';
-
-interface CatalogProps {
-  onNavigateToAdmin: () => void;
-  onNavigateToOrders: () => void;
-  onNavigateToSMTP?: () => void;
-  onNavigateToPassword?: () => void;
-  onNavigateToUsers: () => void;
-  onNavigateToLogistics?: () => void;
-  onNavigateToWarehouse?: () => void;
-}
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const CART_STORAGE_KEY = 'raicommerce_cart';
@@ -30,7 +21,8 @@ function loadCartFromStorage(): CartItem[] {
   }
 }
 
-export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMTP, onNavigateToPassword, onNavigateToUsers, onNavigateToLogistics, onNavigateToWarehouse }: CatalogProps) {
+export function Catalog() {
+  const navigate = useNavigate();
   const { user, profile, signOut, isAdmin, isLogistics, isWarehouse } = useAuth();
 
   const [adminMenuOpen, setAdminMenuOpen] = useState(false);
@@ -397,53 +389,47 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
                       onMouseLeave={() => setAdminMenuOpen(false)}
                     >
                       <button
-                        onClick={() => { setAdminMenuOpen(false); onNavigateToAdmin(); }}
+                        onClick={() => { setAdminMenuOpen(false); navigate('/admin/products'); }}
                         className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
                       >
                         <Settings className="w-4 h-4 text-gray-500" />
                         Администриране
                       </button>
                       <button
-                        onClick={() => { setAdminMenuOpen(false); onNavigateToOrders(); }}
+                        onClick={() => { setAdminMenuOpen(false); navigate('/admin/orders'); }}
                         className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
                       >
                         <Archive className="w-4 h-4 text-gray-500" />
                         Архив
                       </button>
-                      {onNavigateToSMTP && (
-                        <button
-                          onClick={() => { setAdminMenuOpen(false); onNavigateToSMTP!(); }}
-                          className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                        >
-                          <Mail className="w-4 h-4 text-gray-500" />
-                          SMTP
-                        </button>
-                      )}
-                      {onNavigateToPassword && (
-                        <button
-                          onClick={() => { setAdminMenuOpen(false); onNavigateToPassword!(); }}
-                          className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                        >
-                          <Key className="w-4 h-4 text-gray-500" />
-                          Парола
-                        </button>
-                      )}
-                      {onNavigateToUsers && (
-                        <button
-                          onClick={() => { setAdminMenuOpen(false); onNavigateToUsers(); }}
-                          className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-                        >
-                          <Users className="w-4 h-4 text-gray-500" />
-                          Потребители
-                        </button>
-                      )}
+                      <button
+                        onClick={() => { setAdminMenuOpen(false); navigate('/admin/smtp'); }}
+                        className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                      >
+                        <Mail className="w-4 h-4 text-gray-500" />
+                        SMTP
+                      </button>
+                      <button
+                        onClick={() => { setAdminMenuOpen(false); navigate('/admin/password'); }}
+                        className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                      >
+                        <Key className="w-4 h-4 text-gray-500" />
+                        Парола
+                      </button>
+                      <button
+                        onClick={() => { setAdminMenuOpen(false); navigate('/admin/users'); }}
+                        className="w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
+                      >
+                        <Users className="w-4 h-4 text-gray-500" />
+                        Потребители
+                      </button>
                     </div>
                   )}
                 </div>
               )}
-              {isLogistics && onNavigateToLogistics && (
+              {isLogistics && (
                 <button
-                  onClick={onNavigateToLogistics}
+                  onClick={() => navigate('/logistics')}
                   className="bg-white/10 text-white px-3 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-1.5 text-sm"
                   title="Логистика"
                 >
@@ -451,9 +437,9 @@ export function Catalog({ onNavigateToAdmin, onNavigateToOrders, onNavigateToSMT
                   Логистика
                 </button>
               )}
-              {isWarehouse && onNavigateToWarehouse && (
+              {isWarehouse && (
                 <button
-                  onClick={onNavigateToWarehouse}
+                  onClick={() => navigate('/warehouse')}
                   className="bg-white/10 text-white px-3 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-1.5 text-sm"
                   title="Склад"
                 >

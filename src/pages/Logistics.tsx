@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, LogOut, Download, Save, RefreshCw, X, Check, Bell } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -6,10 +7,6 @@ import { supabase, Order, OrderItem, OrderItemCheck, LogisticsContact } from '..
 import { UserAvatar } from '../components/UserAvatar';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
-
-interface LogisticsProps {
-  onNavigateToCatalog: () => void;
-}
 
 type LogisticsStatus = 'Нова' | 'В обработка' | 'Заявена към доставчик' | 'Приключена';
 
@@ -45,7 +42,8 @@ const WAREHOUSE_STATUS_COLORS: Record<string, string> = {
   'За поръчка': 'bg-red-50 text-red-700 border border-red-200',
 };
 
-export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
+export function Logistics() {
+  const navigate = useNavigate();
   const { user, profile, signOut, isLogistics } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -99,12 +97,12 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
   useEffect(() => {
     if (!isLogistics) {
       toast.error('Нямате права за достъп до тази страница.');
-      onNavigateToCatalog();
+      navigate('/catalog');
       return;
     }
     loadOrders();
     loadLogisticsContacts();
-  }, [isLogistics, onNavigateToCatalog]);
+  }, [isLogistics]);
 
   // Request notification permission and subscribe to new orders
   useEffect(() => {
@@ -197,7 +195,7 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
       const checkedOrderIds = new Set((checksRes.data || []).map((r: any) => r.order_id));
       setTodayChecked(checkedOrderIds.size);
       setTodayGenerated(
-        loadedOrders.filter(o => o.status === 'Заявена към доставчик' || mapStatusToLogistics(o.status) === 'Заявена към доставчик').length
+        loadedOrders.filter(o => mapStatusToLogistics(o.status) === 'Заявена към доставчик').length
       );
 
       // Group all warehouse checks by order_id
@@ -885,7 +883,7 @@ export function Logistics({ onNavigateToCatalog }: LogisticsProps) {
             </div>
             <div className="flex items-center gap-4">
               <button
-                onClick={onNavigateToCatalog}
+                onClick={() => navigate('/catalog')}
                 className="bg-white/10 text-white px-4 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-2"
               >
                 <ArrowLeft className="w-5 h-5" />

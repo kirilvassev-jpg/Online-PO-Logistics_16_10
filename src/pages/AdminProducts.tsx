@@ -1,16 +1,14 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Plus, CreditCard as Edit2, Trash2, Save, X, Package, ArrowLeft, LogOut, User, Upload, AlertTriangle } from 'lucide-react';
 import { supabase, Product, Category } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 
-interface AdminProductsProps {
-  onNavigateToCatalog: () => void;
-}
-
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
-export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
+export function AdminProducts() {
+  const navigate = useNavigate();
   const { user, profile, signOut, isAdmin } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -30,12 +28,12 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
   useEffect(() => {
     if (!isAdmin) {
       toast.error('Нямате права за достъп до тази страница.');
-      onNavigateToCatalog();
+      navigate('/catalog');
       return;
     }
     loadProducts();
     loadCategories();
-  }, [isAdmin, onNavigateToCatalog]);
+  }, [isAdmin]);
 
   async function loadProducts() {
     try {
@@ -394,7 +392,7 @@ export function AdminProducts({ onNavigateToCatalog }: AdminProductsProps) {
                 <img src="/raicommerce-logo.webp" alt="Raicommerce Construction" style={{ height: '40px', width: 'auto' }} className="object-contain" />
               </div>
               <button
-                onClick={onNavigateToCatalog}
+                onClick={() => navigate('/catalog')}
                 className="text-white hover:bg-white/10 p-2 rounded-lg transition"
                 title="Назад към каталога"
               >

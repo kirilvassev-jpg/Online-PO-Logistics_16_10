@@ -1,12 +1,10 @@
 import { supabase } from '../lib/supabase';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Lock, AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react';
 
-interface AdminPasswordProps {
-  onNavigateToCatalog: () => void;
-}
-
-export default function AdminPassword({ onNavigateToCatalog }: AdminPasswordProps) {
+export default function AdminPassword() {
+  const navigate = useNavigate();
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -63,7 +61,7 @@ export default function AdminPassword({ onNavigateToCatalog }: AdminPasswordProp
       <div className="bg-primary py-4 mb-8 shadow-lg">
         <div className="max-w-2xl mx-auto px-4 flex items-center gap-4">
           <button
-            onClick={onNavigateToCatalog}
+            onClick={() => navigate('/catalog')}
             className="text-white hover:bg-white/10 p-2 rounded-lg transition"
             title="Назад"
           >

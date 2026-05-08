@@ -1,13 +1,10 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, LogOut, Save, RefreshCw, CheckCircle } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, Order, OrderItem, OrderItemCheck } from '../lib/supabase';
 import { UserAvatar } from '../components/UserAvatar';
-
-interface WarehouseProps {
-  onNavigateToCatalog: () => void;
-}
 
 type WarehouseStatus = 'Непроверено' | 'Налично в склада' | 'За поръчка';
 
@@ -23,7 +20,8 @@ const WAREHOUSE_STATUS_COLORS: Record<WarehouseStatus, string> = {
   'За поръчка': 'bg-red-50 text-red-700 border border-red-200',
 };
 
-export function Warehouse({ onNavigateToCatalog }: WarehouseProps) {
+export function Warehouse() {
+  const navigate = useNavigate();
   const { user, profile, signOut, isWarehouse } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [checksMap, setChecksMap] = useState<Record<string, OrderItemCheck[]>>({});
@@ -35,11 +33,11 @@ export function Warehouse({ onNavigateToCatalog }: WarehouseProps) {
   useEffect(() => {
     if (!isWarehouse) {
       toast.error('Нямате права за достъп до тази страница.');
-      onNavigateToCatalog();
+      navigate('/catalog');
       return;
     }
     loadData();
-  }, [isWarehouse, onNavigateToCatalog]);
+  }, [isWarehouse]);
 
   async function loadData() {
     try {
@@ -326,7 +324,7 @@ export function Warehouse({ onNavigateToCatalog }: WarehouseProps) {
             </div>
             <div className="flex items-center gap-4">
               <button
-                onClick={onNavigateToCatalog}
+                onClick={() => navigate('/catalog')}
                 className="bg-white/10 text-white px-4 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-2"
               >
                 <ArrowLeft className="w-5 h-5" />

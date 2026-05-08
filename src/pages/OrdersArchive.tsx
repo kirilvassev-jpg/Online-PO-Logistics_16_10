@@ -1,15 +1,13 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ArrowLeft, LogOut, User, Download, RefreshCw, Search, Filter } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, Order, OrderItem } from '../lib/supabase';
 import ExcelJS from 'exceljs';
 
-interface OrdersArchiveProps {
-  onNavigateToCatalog: () => void;
-}
-
-export function OrdersArchive({ onNavigateToCatalog }: OrdersArchiveProps) {
+export function OrdersArchive() {
+  const navigate = useNavigate();
   const { user, profile, signOut, isAdmin } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [filteredOrders, setFilteredOrders] = useState<Order[]>([]);
@@ -21,11 +19,11 @@ export function OrdersArchive({ onNavigateToCatalog }: OrdersArchiveProps) {
   useEffect(() => {
     if (!isAdmin) {
       toast.error('Нямате права за достъп до тази страница.');
-      onNavigateToCatalog();
+      navigate('/catalog');
       return;
     }
     loadOrders();
-  }, [isAdmin, onNavigateToCatalog]);
+  }, [isAdmin]);
 
   useEffect(() => {
     applyFilters();
@@ -233,7 +231,7 @@ export function OrdersArchive({ onNavigateToCatalog }: OrdersArchiveProps) {
                 <img src="/raicommerce-logo.webp" alt="Raicommerce Construction" style={{ height: '40px', width: 'auto' }} className="object-contain" />
               </div>
               <button
-                onClick={onNavigateToCatalog}
+                onClick={() => navigate('/catalog')}
                 className="text-white hover:bg-white/10 p-2 rounded-lg transition"
                 title="Назад към каталога"
               >

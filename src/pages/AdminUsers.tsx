@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from 'react-router-dom';
 import { supabase } from "../lib/supabase";
 
 type ProfileRow = {
@@ -21,7 +22,8 @@ function isRateLimitError(message: string) {
   return m.includes("rate limit") || m.includes("too many requests");
 }
 
-export function AdminUsers({ onNavigateBack }: { onNavigateBack: () => void }) {
+export function AdminUsers() {
+  const navigate = useNavigate();
   const [users, setUsers] = useState<ProfileRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -132,7 +134,7 @@ export function AdminUsers({ onNavigateBack }: { onNavigateBack: () => void }) {
       <div className="bg-primary-dark text-white shadow-md">
         <div className="max-w-6xl mx-auto px-4 py-4 flex items-center gap-3">
           <button
-            onClick={onNavigateBack}
+            onClick={() => navigate('/catalog')}
             className="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/15"
             title="Назад"
           >

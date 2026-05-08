@@ -1,14 +1,9 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { FileText, Clock, Package, CheckCircle, ArrowRight, Truck, Warehouse, LogOut, Bell } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
 import { UserAvatar } from '../components/UserAvatar';
-
-interface DashboardProps {
-  onNavigateToCatalog: () => void;
-  onNavigateToLogistics?: () => void;
-  onNavigateToWarehouse?: () => void;
-}
 
 interface OrderCounts {
   nova: number;
@@ -17,7 +12,8 @@ interface OrderCounts {
   prikluchena: number;
 }
 
-export function Dashboard({ onNavigateToCatalog, onNavigateToLogistics, onNavigateToWarehouse }: DashboardProps) {
+export function Dashboard() {
+  const navigate = useNavigate();
   const { user, profile, signOut, isLogistics, isWarehouse } = useAuth();
   const [counts, setCounts] = useState<OrderCounts>({ nova: 0, vObrabotka: 0, zayavena: 0, prikluchena: 0 });
   const [loading, setLoading] = useState(true);
@@ -83,7 +79,7 @@ export function Dashboard({ onNavigateToCatalog, onNavigateToLogistics, onNaviga
     {
       label: 'Каталог',
       description: 'Разгледайте продуктовия каталог',
-      onClick: onNavigateToCatalog,
+      onClick: () => navigate('/catalog'),
       icon: FileText,
       iconBg: '#EFF6FF',
       iconColor: '#1A3C6E',
@@ -92,22 +88,22 @@ export function Dashboard({ onNavigateToCatalog, onNavigateToLogistics, onNaviga
     {
       label: 'Логистика',
       description: 'Обработка на заявки',
-      onClick: onNavigateToLogistics,
+      onClick: () => navigate('/logistics'),
       icon: Truck,
       iconBg: '#F5F3FF',
       iconColor: '#8B5CF6',
       always: false,
-      show: isLogistics && !!onNavigateToLogistics,
+      show: isLogistics,
     },
     {
       label: 'Склад',
       description: 'Проверка на наличност',
-      onClick: onNavigateToWarehouse,
+      onClick: () => navigate('/warehouse'),
       icon: Warehouse,
       iconBg: '#F0FDF4',
       iconColor: '#16A34A',
       always: false,
-      show: isWarehouse && !!onNavigateToWarehouse,
+      show: isWarehouse,
     },
   ].filter(l => l.always || l.show);
 
@@ -139,7 +135,7 @@ export function Dashboard({ onNavigateToCatalog, onNavigateToLogistics, onNaviga
               {/* Notification bell for pending orders */}
               {counts.nova > 0 && (
                 <button
-                  onClick={onNavigateToCatalog}
+                  onClick={() => navigate('/catalog')}
                   className="relative text-white hover:bg-white/10 p-2 rounded-lg transition"
                   title={`${counts.nova} нови заявки`}
                 >
