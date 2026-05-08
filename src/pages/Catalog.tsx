@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { ShoppingCart, LogOut, Settings, Archive, Search, Truck, Warehouse, ChevronDown, Mail, Key, Users, Bell } from 'lucide-react';
+import { ShoppingCart, LogOut, Settings, Archive, Search, Truck, Warehouse, ChevronDown, Mail, Key, Users } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase, Product, CartItem, OrderDetails, Category } from '../lib/supabase';
 import { ProductCard } from '../components/ProductCard';

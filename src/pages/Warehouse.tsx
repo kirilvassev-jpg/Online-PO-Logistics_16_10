@@ -8,18 +8,6 @@ import { UserAvatar } from '../components/UserAvatar';
 
 type WarehouseStatus = 'Непроверено' | 'Налично в склада' | 'За поръчка';
 
-const WAREHOUSE_STATUS_OPTIONS: WarehouseStatus[] = [
-  'Непроверено',
-  'Налично в склада',
-  'За поръчка',
-];
-
-const WAREHOUSE_STATUS_COLORS: Record<WarehouseStatus, string> = {
-  'Непроверено': 'bg-gray-50 text-gray-500 border border-gray-200',
-  'Налично в склада': 'bg-green-50 text-green-700 border border-green-200',
-  'За поръчка': 'bg-red-50 text-red-700 border border-red-200',
-};
-
 export function Warehouse() {
   const navigate = useNavigate();
   const { user, profile, signOut, isWarehouse } = useAuth();
