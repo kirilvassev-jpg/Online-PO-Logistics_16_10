@@ -77,20 +77,25 @@ export function Catalog() {
   }, [cartItems]);
 
   useEffect(() => {
+    const controller = new AbortController();
     const timeoutId = setTimeout(() => {
-      loadProducts();
+      loadProducts(controller.signal);
     }, 300);
 
-    return () => clearTimeout(timeoutId);
+    return () => {
+      clearTimeout(timeoutId);
+      controller.abort();
+    };
   }, [searchQuery, selectedCategory]);
 
-  async function loadProducts() {
+  async function loadProducts(signal?: AbortSignal) {
     try {
       setSearching(true);
 
       let query = supabase
         .from('products')
-        .select('*');
+        .select('*')
+        .abortSignal(signal!);
 
       if (isFilterActive(selectedCategory)) {
         query = query.eq('category_id', selectedCategory);
@@ -104,14 +109,20 @@ export function Catalog() {
 
       const { data, error } = await query;
 
-      if (error) throw error;
+      if (error) {
+        if ((error as any).name === 'AbortError') return;
+        throw error;
+      }
 
       setFilteredProducts(data || []);
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.name === 'AbortError') return;
       console.error('Error loading products:', error);
     } finally {
-      setLoading(false);
-      setSearching(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+        setSearching(false);
+      }
     }
   }
 

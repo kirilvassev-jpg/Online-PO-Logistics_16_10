@@ -89,7 +89,7 @@ export function Logistics() {
 
   const [todayChecked, setTodayChecked] = useState(0);
   const [todayGenerated, setTodayGenerated] = useState(0);
-  const [statusFilter, setStatusFilter] = useState<LogisticsStatus | null>(null);
+  const [statusFilter, setStatusFilter] = useState<LogisticsStatus | 'pending' | null>(null);
   const [allOrderChecks, setAllOrderChecks] = useState<Record<string, string[]>>({});
   const [newOrdersBadge, setNewOrdersBadge] = useState(0);
   const knownOrderIdsRef = useRef<Set<string> | null>(null);
@@ -917,7 +917,7 @@ export function Logistics() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {/* Today's dashboard */}
         {!loading && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
             {/* All */}
             <button
               onClick={() => setStatusFilter(null)}
@@ -929,6 +929,23 @@ export function Logistics() {
               <div>
                 <p className="text-xs text-gray-500 uppercase font-semibold">Общо заявки</p>
                 <p className="text-sm font-semibold text-gray-800">всички</p>
+              </div>
+            </button>
+            {/* Непреключени (Нова + В обработка) */}
+            <button
+              onClick={() => setStatusFilter(f => f === 'pending' ? null : 'pending')}
+              className={`bg-white rounded-xl shadow p-5 flex items-center gap-4 text-left transition ring-2 ${statusFilter === 'pending' ? 'ring-orange-400' : 'ring-transparent hover:ring-orange-200'}`}
+            >
+              <div className="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center flex-shrink-0">
+                <span className="text-2xl font-bold text-orange-700">
+                  {orders.filter(o => mapStatusToLogistics(o.status) === 'Нова' || mapStatusToLogistics(o.status) === 'В обработка').length}
+                </span>
+              </div>
+              <div>
+                <p className="text-xs text-gray-500 uppercase font-semibold">Непреключени</p>
+                <p className="text-sm font-semibold text-gray-800 flex items-center gap-1">
+                  Преглед <ArrowRight className="w-3.5 h-3.5" />
+                </p>
               </div>
             </button>
             {/* Warehouse checked today */}
@@ -982,9 +999,17 @@ export function Logistics() {
             <span className="text-sm text-gray-600">
               Показват се заявки со статус:
             </span>
-            <span className={`px-2 py-1 rounded-full text-xs font-semibold ${STATUS_COLORS[statusFilter]}`}>
-              {statusFilter}
-            </span>
+            {statusFilter === 'pending' ? (
+              <>
+                <span className="px-2 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">Нова</span>
+                <span className="text-xs text-gray-400">+</span>
+                <span className="px-2 py-1 rounded-full text-xs font-semibold bg-orange-50 text-orange-700 border border-orange-200">В обработка</span>
+              </>
+            ) : (
+              <span className={`px-2 py-1 rounded-full text-xs font-semibold ${STATUS_COLORS[statusFilter as LogisticsStatus]}`}>
+                {statusFilter}
+              </span>
+            )}
             <button
               onClick={() => setStatusFilter(null)}
               className="ml-auto text-xs text-gray-500 hover:text-gray-800 underline"
@@ -1022,7 +1047,14 @@ export function Logistics() {
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {orders
-                    .filter(o => !statusFilter || mapStatusToLogistics(o.status) === statusFilter)
+                    .filter(o => {
+                      if (!statusFilter) return true;
+                      if (statusFilter === 'pending') {
+                        const s = mapStatusToLogistics(o.status);
+                        return s === 'Нова' || s === 'В обработка';
+                      }
+                      return mapStatusToLogistics(o.status) === statusFilter;
+                    })
                     .map(order => {
                       const logStatus = mapStatusToLogistics(order.status);
                       const warehouseSub = getWarehouseSubStatus(order.id);
