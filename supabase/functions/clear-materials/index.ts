@@ -1,7 +1,5 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 
-const ADMIN_EMAIL = 'k.vassev@raicommerce.bg';
-
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
@@ -52,10 +50,26 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    if (user.email !== ADMIN_EMAIL) {
+    const { data: profileData, error: profileError } = await supabaseClient
+      .from('profiles')
+      .select('role')
+      .eq('id', user.id)
+      .single();
+
+    if (profileError || !profileData) {
+      return new Response(
+        JSON.stringify({ error: 'Грешка при проверка на потребителски профил' }),
+        {
+          status: 403,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    if (profileData.role !== 'admin') {
       return new Response(
         JSON.stringify({
-          error: `Достъпът е отказан. Само администратор (${ADMIN_EMAIL}) може да изчиства каталога.`
+          error: 'Достъпът е отказан. Изисква се роля: admin.'
         }),
         {
           status: 403,
@@ -65,10 +79,10 @@ Deno.serve(async (req: Request) => {
     }
 
     console.log('🗑️  ===== CLEARING MATERIALS CATALOG =====');
-    console.log('User:', user.email);
+    console.log('User:', user.id);
     console.log('Action: TRUNCATE TABLE products RESTART IDENTITY CASCADE');
 
-    const { error: truncateError } = await supabaseClient
+    const { error: truncateError } = await userClient
       .rpc('truncate_products_table');
 
     if (truncateError) {
