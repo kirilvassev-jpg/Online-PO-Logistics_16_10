@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FileText, Clock, Package, CheckCircle, ArrowRight, Truck, Warehouse, LogOut, Bell } from 'lucide-react';
+import { FileText, Clock, Package, CheckCircle, ArrowRight, Truck, Warehouse, LogOut, Bell, ClipboardList } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { supabase, Order } from '../lib/supabase';
+import { supabase } from '../lib/supabase';
 import { UserAvatar } from '../components/UserAvatar';
 
 interface OrderCounts {
@@ -13,39 +13,14 @@ interface OrderCounts {
   prikluchena: number;
 }
 
-const MY_ORDERS_STEPS = [
-  { label: 'Нова', color: '#2196F3' },
-  { label: 'Проверена от склад', color: '#F59E0B' },
-  { label: 'Заявена към доставчик', color: '#8B5CF6' },
-  { label: 'Доставена', color: '#0D9488' },
-  { label: 'Приключена', color: '#16A34A' },
-];
-
-function getOrderStep(status: string, hasWarehouseCheck: boolean): number {
-  switch (status) {
-    case 'pending': return hasWarehouseCheck ? 1 : 0;
-    case 'processing': return hasWarehouseCheck ? 1 : 0;
-    case 'Заявена към доставчик': return 2;
-    case 'Доставена': return 3;
-    case 'completed':
-    case 'cancelled':
-    case 'Приключена': return 4;
-    default: return 0;
-  }
-}
-
 export function Dashboard() {
   const navigate = useNavigate();
   const { user, profile, signOut, isLogistics, isWarehouse } = useAuth();
   const [counts, setCounts] = useState<OrderCounts>({ nova: 0, vObrabotka: 0, zayavena: 0, dostavena: 0, prikluchena: 0 });
   const [loading, setLoading] = useState(true);
-  const [myOrders, setMyOrders] = useState<Order[]>([]);
-  const [myOrdersChecked, setMyOrdersChecked] = useState<Set<string>>(new Set());
-  const [loadingMyOrders, setLoadingMyOrders] = useState(true);
 
   useEffect(() => {
     loadCounts();
-    loadMyOrders();
   }, []);
 
   async function loadCounts() {
@@ -64,33 +39,6 @@ export function Dashboard() {
       console.error('Dashboard counts error:', e);
     } finally {
       setLoading(false);
-    }
-  }
-
-  async function loadMyOrders() {
-    try {
-      const { data: orders } = await supabase
-        .from('orders')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(10);
-
-      if (orders && orders.length > 0) {
-        const orderIds = orders.map((o: Order) => o.id);
-        const { data: checks } = await supabase
-          .from('order_item_checks')
-          .select('order_id')
-          .in('order_id', orderIds)
-          .neq('warehouse_status', 'Непроверено');
-
-        const checkedIds = new Set((checks || []).map((c: any) => c.order_id));
-        setMyOrders(orders as Order[]);
-        setMyOrdersChecked(checkedIds);
-      }
-    } catch (e) {
-      console.error('My orders error:', e);
-    } finally {
-      setLoadingMyOrders(false);
     }
   }
 
@@ -166,6 +114,15 @@ export function Dashboard() {
       iconColor: '#16A34A',
       always: false,
       show: isWarehouse,
+    },
+    {
+      label: 'Моите заявки',
+      description: 'Проследете статуса на вашите заявки',
+      onClick: () => navigate('/my-orders'),
+      icon: ClipboardList,
+      iconBg: '#FFF7ED',
+      iconColor: '#EA580C',
+      always: true,
     },
   ].filter(l => l.always || l.show);
 
@@ -291,10 +248,11 @@ export function Dashboard() {
           </div>
         </section>
 
-        {/* My orders tracking */}
+        {/* My orders tracking removed — standalone page at /my-orders */}
+        {false && (
         <section>
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-4">Моите заявки</p>
-          {loadingMyOrders ? (
+          {false ? (
             <div className="flex justify-center py-8">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
             </div>
@@ -360,6 +318,7 @@ export function Dashboard() {
             </div>
           )}
         </section>
+        )}
 
       </main>
     </div>

@@ -11,6 +11,7 @@ import AdminPassword from './pages/AdminPassword';
 import { AdminUsers } from './pages/AdminUsers';
 import { Logistics } from './pages/Logistics';
 import { Warehouse } from './pages/Warehouse';
+import { MyOrders } from './pages/MyOrders';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
@@ -51,6 +52,7 @@ function AppRoutes() {
       <Route path="/catalog" element={<ProtectedRoute><Catalog /></ProtectedRoute>} />
       <Route path="/logistics" element={<ProtectedRoute><Logistics /></ProtectedRoute>} />
       <Route path="/warehouse" element={<ProtectedRoute><Warehouse /></ProtectedRoute>} />
+      <Route path="/my-orders" element={<ProtectedRoute><MyOrders /></ProtectedRoute>} />
       <Route path="/admin/products" element={<ProtectedRoute><AdminProducts /></ProtectedRoute>} />
       <Route path="/admin/smtp" element={<ProtectedRoute><AdminSMTPSettings /></ProtectedRoute>} />
       <Route path="/admin/password" element={<ProtectedRoute><AdminPassword /></ProtectedRoute>} />
