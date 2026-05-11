@@ -3,19 +3,20 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, LogOut, Download, Save, RefreshCw, X, Check, Bell } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { supabase, Order, OrderItem, OrderItemCheck } from '../lib/supabase';
+import { supabase, Order, OrderItem, OrderItemCheck, OrderStatusHistory } from '../lib/supabase';
 import { UserAvatar } from '../components/UserAvatar';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 
 const LOG_PAGE_SIZE = 30;
 
-type LogisticsStatus = 'Нова' | 'В обработка' | 'Заявена към доставчик' | 'Приключена';
+type LogisticsStatus = 'Нова' | 'В обработка' | 'Заявена към доставчик' | 'Доставена' | 'Приключена';
 
 const STATUS_OPTIONS: LogisticsStatus[] = [
   'Нова',
   'В обработка',
   'Заявена към доставчик',
+  'Доставена',
   'Приключена',
 ];
 
@@ -23,6 +24,7 @@ const STATUS_COLORS: Record<LogisticsStatus, string> = {
   'Нова': 'bg-blue-50 text-blue-700 border border-blue-200',
   'В обработка': 'bg-orange-50 text-orange-700 border border-orange-200',
   'Заявена към доставчик': 'bg-purple-50 text-purple-700 border border-purple-200',
+  'Доставена': 'bg-teal-50 text-teal-700 border border-teal-200',
   'Приключена': 'bg-green-50 text-green-700 border border-green-200',
 };
 
@@ -30,6 +32,7 @@ const STATUS_LEFT_BORDER: Record<LogisticsStatus, string> = {
   'Нова': '#2196F3',
   'В обработка': '#FF9800',
   'Заявена към доставчик': '#9C27B0',
+  'Доставена': '#0D9488',
   'Приключена': '#4CAF50',
 };
 
@@ -73,6 +76,8 @@ export function Logistics() {
   const [poLogisticsTitle, setPoLogisticsTitle] = useState('');
   const [poLogisticsPhone, setPoLogisticsPhone] = useState('');
   const [poLogisticsEmail, setPoLogisticsEmail] = useState('');
+  const [statusHistory, setStatusHistory] = useState<OrderStatusHistory[]>([]);
+  const [actualDeliveryDate, setActualDeliveryDate] = useState('');
 
   async function handleAssignedTo(staffId: string) {
     setAssignedTo(staffId);
@@ -319,18 +324,27 @@ export function Logistics() {
     });
     setItemStates(states);
     setCurrentStatus(mapStatusToLogistics(order.status));
-    // Load warehouse checks for this order
+    setActualDeliveryDate(order.actual_delivery_date || '');
+    // Load warehouse checks and status history for this order
     supabase
       .from('order_item_checks')
       .select('*')
       .eq('order_id', order.id)
       .then(({ data }) => setOrderChecks((data || []) as OrderItemCheck[]));
+    supabase
+      .from('order_status_history')
+      .select('*')
+      .eq('order_id', order.id)
+      .order('changed_at', { ascending: true })
+      .then(({ data }) => setStatusHistory((data || []) as OrderStatusHistory[]));
   }
 
   function closeOrder() {
     setSelectedOrder(null);
     setItemStates({});
     setOrderChecks([]);
+    setStatusHistory([]);
+    setActualDeliveryDate('');
   }
 
   function mapStatusToLogistics(status: string): LogisticsStatus {
@@ -352,6 +366,7 @@ export function Logistics() {
       case 'Нова': return 'pending';
       case 'В обработка': return 'processing';
       case 'Заявена към доставчик': return 'Заявена към доставчик';
+      case 'Доставена': return 'Доставена';
       case 'Приключена': return 'completed';
       default: return 'pending';
     }
@@ -360,26 +375,67 @@ export function Logistics() {
   async function handleSaveStatus() {
     if (!selectedOrder) return;
     setSavingStatus(true);
+    const fromStatus = mapStatusToLogistics(selectedOrder.status);
+    const toStatus = currentStatus;
+    const newDbStatus = mapStatusFromLogistics(currentStatus);
     try {
+      const updatePayload: Record<string, any> = {
+        status: newDbStatus,
+        updated_at: new Date().toISOString(),
+      };
+      if (currentStatus === 'Доставена' && actualDeliveryDate) {
+        updatePayload.actual_delivery_date = actualDeliveryDate;
+      }
       const { error } = await supabase
         .from('orders')
-        .update({
-          status: mapStatusFromLogistics(currentStatus),
-          updated_at: new Date().toISOString(),
-        })
+        .update(updatePayload)
         .eq('id', selectedOrder.id);
 
       if (error) throw error;
 
-      setOrders(prev =>
-        prev.map(o =>
-          o.id === selectedOrder.id
-            ? { ...o, status: mapStatusFromLogistics(currentStatus) as Order['status'], updated_at: new Date().toISOString() }
-            : o
-        )
-      );
-      setSelectedOrder(prev => prev ? { ...prev, status: mapStatusFromLogistics(currentStatus) as Order['status'] } : null);
+      // Record status history
+      if (fromStatus !== toStatus) {
+        const { data: historyRow, error: histError } = await supabase
+          .from('order_status_history')
+          .insert({
+            order_id: selectedOrder.id,
+            from_status: fromStatus,
+            to_status: toStatus,
+            changed_by: user?.id || null,
+            changed_by_name: profile?.contact_name || user?.email || '',
+          })
+          .select()
+          .single();
+        if (!histError && historyRow) {
+          setStatusHistory(prev => [...prev, historyRow as OrderStatusHistory]);
+        }
+      }
+
+      const updatedOrder = {
+        ...selectedOrder,
+        status: newDbStatus as Order['status'],
+        updated_at: new Date().toISOString(),
+        ...(currentStatus === 'Доставена' && actualDeliveryDate ? { actual_delivery_date: actualDeliveryDate } : {}),
+      };
+      setOrders(prev => prev.map(o => o.id === selectedOrder.id ? updatedOrder : o));
+      setSelectedOrder(updatedOrder);
       toast.success('Статусът е запазен успешно.');
+
+      // Send email notification to client when status is 'Доставена'
+      if (currentStatus === 'Доставена') {
+        fetch(`${SUPABASE_URL}/functions/v1/notify-status-change`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            order_id: selectedOrder.id,
+            new_status: 'Доставена',
+            actual_delivery_date: actualDeliveryDate || undefined,
+          }),
+        }).catch(e => console.warn('Notify email failed (non-critical):', e));
+      }
     } catch (error: any) {
       console.error('Error saving status:', error);
       toast.error('Грешка при запазване на статуса: ' + error.message);
@@ -586,6 +642,7 @@ export function Logistics() {
               { label: 'Нова', color: '#2196F3' },
               { label: 'Проверена от склад', color: '#F59E0B' },
               { label: 'Заявена към доставчик', color: '#8B5CF6' },
+              { label: 'Доставена', color: '#0D9488' },
               { label: 'Приключена', color: '#16A34A' },
             ];
             const warehouseDone = orderChecks.length > 0;
@@ -593,7 +650,8 @@ export function Logistics() {
               'Нова': warehouseDone ? 1 : 0,
               'В обработка': warehouseDone ? 1 : 0,
               'Заявена към доставчик': 2,
-              'Приключена': 3,
+              'Доставена': 3,
+              'Приключена': 4,
             };
             const current = currentStepMap[currentStatus] ?? 0;
             return (
@@ -654,6 +712,17 @@ export function Logistics() {
                 ))}
               </select>
             </div>
+            {currentStatus === 'Доставена' && (
+              <div className="flex items-center gap-2">
+                <label className="text-sm font-semibold text-gray-700">Дата на доставка:</label>
+                <input
+                  type="date"
+                  value={actualDeliveryDate}
+                  onChange={e => setActualDeliveryDate(e.target.value)}
+                  className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent"
+                />
+              </div>
+            )}
             <button
               onClick={handleSaveStatus}
               disabled={savingStatus}
@@ -671,6 +740,29 @@ export function Logistics() {
               {generatingExcel ? 'Генериране...' : 'Генерирай поръчка към доставчик'}
             </button>
           </div>
+
+          {/* Status History */}
+          {statusHistory.length > 0 && (
+            <div className="bg-white rounded-xl shadow p-6">
+              <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-4">История на статусите</p>
+              <div className="space-y-2">
+                {statusHistory.map((h) => (
+                  <div key={h.id} className="flex items-start gap-3 text-sm">
+                    <div className="w-2 h-2 rounded-full bg-gray-300 mt-1.5 flex-shrink-0" />
+                    <div className="flex-1">
+                      <span className="text-gray-500 text-xs">{new Date(h.changed_at).toLocaleString('bg-BG')}</span>
+                      <span className="mx-2 text-gray-400">·</span>
+                      <span className="font-semibold text-gray-700">{h.changed_by_name}</span>
+                      <span className="mx-2 text-gray-400">смени</span>
+                      <span className="px-1.5 py-0.5 rounded text-xs font-semibold bg-gray-100 text-gray-600">{h.from_status || 'Нова'}</span>
+                      <span className="mx-1 text-gray-400">→</span>
+                      <span className={`px-1.5 py-0.5 rounded text-xs font-semibold ${STATUS_COLORS[h.to_status as LogisticsStatus] || 'bg-gray-100 text-gray-600'}`}>{h.to_status}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Warehouse summary */}
           {orderChecks.length > 0 && (() => {

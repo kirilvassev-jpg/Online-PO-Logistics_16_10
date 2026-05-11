@@ -2,24 +2,50 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FileText, Clock, Package, CheckCircle, ArrowRight, Truck, Warehouse, LogOut, Bell } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { supabase } from '../lib/supabase';
+import { supabase, Order } from '../lib/supabase';
 import { UserAvatar } from '../components/UserAvatar';
 
 interface OrderCounts {
   nova: number;
   vObrabotka: number;
   zayavena: number;
+  dostavena: number;
   prikluchena: number;
+}
+
+const MY_ORDERS_STEPS = [
+  { label: 'Нова', color: '#2196F3' },
+  { label: 'Проверена от склад', color: '#F59E0B' },
+  { label: 'Заявена към доставчик', color: '#8B5CF6' },
+  { label: 'Доставена', color: '#0D9488' },
+  { label: 'Приключена', color: '#16A34A' },
+];
+
+function getOrderStep(status: string, hasWarehouseCheck: boolean): number {
+  switch (status) {
+    case 'pending': return hasWarehouseCheck ? 1 : 0;
+    case 'processing': return hasWarehouseCheck ? 1 : 0;
+    case 'Заявена към доставчик': return 2;
+    case 'Доставена': return 3;
+    case 'completed':
+    case 'cancelled':
+    case 'Приключена': return 4;
+    default: return 0;
+  }
 }
 
 export function Dashboard() {
   const navigate = useNavigate();
   const { user, profile, signOut, isLogistics, isWarehouse } = useAuth();
-  const [counts, setCounts] = useState<OrderCounts>({ nova: 0, vObrabotka: 0, zayavena: 0, prikluchena: 0 });
+  const [counts, setCounts] = useState<OrderCounts>({ nova: 0, vObrabotka: 0, zayavena: 0, dostavena: 0, prikluchena: 0 });
   const [loading, setLoading] = useState(true);
+  const [myOrders, setMyOrders] = useState<Order[]>([]);
+  const [myOrdersChecked, setMyOrdersChecked] = useState<Set<string>>(new Set());
+  const [loadingMyOrders, setLoadingMyOrders] = useState(true);
 
   useEffect(() => {
     loadCounts();
+    loadMyOrders();
   }, []);
 
   async function loadCounts() {
@@ -30,13 +56,41 @@ export function Dashboard() {
           nova: data.filter(o => o.status === 'pending').length,
           vObrabotka: data.filter(o => o.status === 'processing').length,
           zayavena: data.filter(o => o.status === 'Заявена към доставчик').length,
-          prikluchena: data.filter(o => o.status === 'completed' || o.status === 'cancelled').length,
+          dostavena: data.filter(o => o.status === 'Доставена').length,
+          prikluchena: data.filter(o => o.status === 'completed' || o.status === 'cancelled' || o.status === 'Приключена').length,
         });
       }
     } catch (e) {
       console.error('Dashboard counts error:', e);
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function loadMyOrders() {
+    try {
+      const { data: orders } = await supabase
+        .from('orders')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(10);
+
+      if (orders && orders.length > 0) {
+        const orderIds = orders.map((o: Order) => o.id);
+        const { data: checks } = await supabase
+          .from('order_item_checks')
+          .select('order_id')
+          .in('order_id', orderIds)
+          .neq('warehouse_status', 'Непроверено');
+
+        const checkedIds = new Set((checks || []).map((c: any) => c.order_id));
+        setMyOrders(orders as Order[]);
+        setMyOrdersChecked(checkedIds);
+      }
+    } catch (e) {
+      console.error('My orders error:', e);
+    } finally {
+      setLoadingMyOrders(false);
     }
   }
 
@@ -64,6 +118,14 @@ export function Dashboard() {
       bgColor: '#F5F3FF',
       borderColor: '#DDD6FE',
       Icon: Package,
+    },
+    {
+      label: 'Доставени',
+      count: counts.dostavena,
+      color: '#0D9488',
+      bgColor: '#F0FDFA',
+      borderColor: '#99F6E4',
+      Icon: Truck,
     },
     {
       label: 'Приключени',
@@ -175,7 +237,7 @@ export function Dashboard() {
               <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-primary"></div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
               {cards.map(({ label, count, color, bgColor, borderColor, Icon }) => (
                 <div
                   key={label}
@@ -227,6 +289,76 @@ export function Dashboard() {
               </button>
             ))}
           </div>
+        </section>
+
+        {/* My orders tracking */}
+        <section>
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-4">Моите заявки</p>
+          {loadingMyOrders ? (
+            <div className="flex justify-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+            </div>
+          ) : myOrders.length === 0 ? (
+            <div className="bg-white rounded-xl border border-gray-100 p-8 text-center text-gray-500 text-sm">
+              Нямате подадени заявки все още.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {myOrders.map(order => {
+                const step = getOrderStep(order.status, myOrdersChecked.has(order.id));
+                return (
+                  <div key={order.id} className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-2 mb-4">
+                      <div>
+                        <p className="font-semibold text-gray-800">{order.project_name_or_number || '—'}</p>
+                        <p className="text-xs text-gray-500 mt-0.5">
+                          {order.direction || '—'} · {new Date(order.created_at).toLocaleDateString('bg-BG')}
+                          {order.actual_delivery_date && (
+                            <span className="ml-2 text-teal-600 font-medium">
+                              · Доставено: {new Date(order.actual_delivery_date).toLocaleDateString('bg-BG')}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                      <p className="text-xs font-mono text-gray-400">{order.id.slice(0, 8)}…</p>
+                    </div>
+                    {/* Progress steps */}
+                    <div className="flex items-center">
+                      {MY_ORDERS_STEPS.map((s, idx) => {
+                        const isCompleted = idx < step;
+                        const isCurrent = idx === step;
+                        const color = isCompleted || isCurrent ? s.color : '#D1D5DB';
+                        return (
+                          <div key={s.label} className="flex items-center flex-1 last:flex-none">
+                            <div className="flex flex-col items-center">
+                              <div
+                                className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0"
+                                style={{
+                                  backgroundColor: isCompleted || isCurrent ? color : '#F3F4F6',
+                                  border: `2px solid ${color}`,
+                                  color: isCompleted || isCurrent ? '#fff' : '#9CA3AF',
+                                }}
+                              >
+                                {isCompleted ? '✓' : idx + 1}
+                              </div>
+                              <p className="text-xs mt-1 text-center max-w-[64px] leading-tight hidden sm:block"
+                                style={{ color: isCompleted || isCurrent ? '#374151' : '#9CA3AF' }}>
+                                {s.label}
+                              </p>
+                            </div>
+                            {idx < MY_ORDERS_STEPS.length - 1 && (
+                              <div className="flex-1 h-0.5 mx-1 mb-4 rounded-full"
+                                style={{ backgroundColor: idx < step ? MY_ORDERS_STEPS[idx].color : '#E5E7EB' }} />
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </section>
 
       </main>

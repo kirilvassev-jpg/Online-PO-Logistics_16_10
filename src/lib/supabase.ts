@@ -118,8 +118,20 @@ export type Order = {
   delivery_date: string | null;
   payment_terms: string;
   supplier_company: string;
+  actual_delivery_date: string | null;
   items: OrderItem[];
-  status: 'pending' | 'processing' | 'completed' | 'cancelled';
+  status: 'pending' | 'processing' | 'completed' | 'cancelled' | 'Заявена към доставчик' | 'Доставена' | 'Приключена';
   created_at: string;
   updated_at: string;
+};
+
+export type OrderStatusHistory = {
+  id: string;
+  order_id: string;
+  from_status: string;
+  to_status: string;
+  changed_by: string | null;
+  changed_by_name: string;
+  changed_at: string;
+  note: string;
 };
