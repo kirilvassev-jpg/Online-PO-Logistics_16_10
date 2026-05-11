@@ -117,6 +117,7 @@ export type Order = {
   assigned_to: string | null;
   delivery_date: string | null;
   payment_terms: string;
+  supplier_company: string;
   items: OrderItem[];
   status: 'pending' | 'processing' | 'completed' | 'cancelled';
   created_at: string;

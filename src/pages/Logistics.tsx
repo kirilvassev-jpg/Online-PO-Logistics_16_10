@@ -59,6 +59,7 @@ export function Logistics() {
   const [logisticsStaff, setLogisticsStaff] = useState<{id:string,contact_name:string,email:string,phone:string}[]>([]);
   const [assignedTo, setAssignedTo] = useState<string>('');
   const [poDeliveryDate, setPoDeliveryDate] = useState('');
+  const [poDesiredDate, setPoDesiredDate] = useState('');
   const [poPaymentTerms, setPoPaymentTerms] = useState('съгласно договор');
 
   // PO form fields
@@ -85,6 +86,7 @@ export function Logistics() {
     setPoLogisticsPhone(profile?.phone || '');
     setPoLogisticsEmail(user?.email || '');
     setPoDeliveryDate(selectedOrder?.delivery_date?.split('T')[0] || '');
+    setPoDesiredDate(selectedOrder?.desired_date || '');
     setPoPaymentTerms(selectedOrder?.payment_terms || 'съгласно договор');
     setShowPoModal(true);
   }
@@ -280,11 +282,12 @@ export function Logistics() {
 
       // Server-side status filter
       if (statusFilter === 'pending') {
-        query = query.in('status', ['pending', 'processing']);
+        // Exclude known "done" statuses — covers old ('pending','processing') AND BG string variants
+        query = query.not('status', 'in', '("completed","cancelled","Заявена към доставчик","Приключена")');
       } else if (statusFilter === 'Заявена към доставчик') {
         query = query.eq('status', 'Заявена към доставчик');
       } else if (statusFilter === 'Приключена') {
-        query = query.in('status', ['completed', 'cancelled']);
+        query = query.in('status', ['completed', 'cancelled', 'Приключена']);
       }
 
       const { data, error } = await query;
@@ -348,7 +351,7 @@ export function Logistics() {
     switch (status) {
       case 'Нова': return 'pending';
       case 'В обработка': return 'processing';
-      case 'Заявена към доставчик': return 'processing';
+      case 'Заявена към доставчик': return 'Заявена към доставчик';
       case 'Приключена': return 'completed';
       default: return 'pending';
     }
@@ -431,7 +434,7 @@ export function Logistics() {
         delivery_address: selectedOrder.delivery_address || '',
         delivery_date: poDeliveryDate || '',
         payment_terms: poPaymentTerms || '',
-        desired_date: selectedOrder.desired_date || '',
+        desired_date: poDesiredDate || '',
       };
 
       const response = await fetch(`${SUPABASE_URL}/functions/v1/generate-po`, {
@@ -445,6 +448,18 @@ export function Logistics() {
 
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Грешка при генериране');
+
+      // Save supplier company on the order if provided
+      if (poSupplierCompany) {
+        await supabase
+          .from('orders')
+          .update({ supplier_company: poSupplierCompany })
+          .eq('id', selectedOrder.id);
+        setOrders(prev => prev.map(o =>
+          o.id === selectedOrder.id ? { ...o, supplier_company: poSupplierCompany } : o
+        ));
+        setSelectedOrder(prev => prev ? { ...prev, supplier_company: poSupplierCompany } : null);
+      }
 
       const byteChars = atob(result.excelFile);
       const byteArr = new Uint8Array(byteChars.length);
@@ -741,7 +756,7 @@ export function Logistics() {
 
               <div className="p-6 space-y-6">
                 {/* Delivery and payment fields */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-gray-600 mb-1">Място на доставка</label>
                     <input
@@ -757,6 +772,15 @@ export function Logistics() {
                       type="date"
                       value={poDeliveryDate}
                       onChange={e => setPoDeliveryDate(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-600 mb-1">Срок на доставка</label>
+                    <input
+                      type="date"
+                      value={poDesiredDate}
+                      onChange={e => setPoDesiredDate(e.target.value)}
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent"
                     />
                   </div>
@@ -932,6 +956,7 @@ export function Logistics() {
                     <p>Необходими документи:</p>
                     <p className="pl-2">сертификати за качество и инструкции за експлоатация</p>
                     {poPaymentTerms && <p>Условия на плащане: {poPaymentTerms}</p>}
+                    {poDesiredDate && <p>Срок на доставка: {poDesiredDate}</p>}
                     <p className="pt-1">Моля за потвърждение на поръчката по позиции.</p>
                     <p>Благодарим предварително!</p>
                     <p className="pt-1">С уважение,</p>
@@ -1184,6 +1209,11 @@ export function Logistics() {
                               <span className={`px-2 py-1 rounded-full text-xs font-semibold ${STATUS_COLORS[logStatus]}`}>
                                 {logStatus}
                               </span>
+                              {logStatus === 'Заявена към доставчик' && order.supplier_company && (
+                                <span className="px-2 py-1 rounded-full text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">
+                                  {order.supplier_company}
+                                </span>
+                              )}
                               {warehouseSub && (
                                 <span className={`px-2 py-1 rounded-full text-xs font-semibold ${warehouseSubColor}`}>
                                   {warehouseSub}
