@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ArrowLeft, ArrowRight, LogOut, Download, Save, RefreshCw, X, Check, Bell } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { supabase, Order, OrderItem, OrderItemCheck, LogisticsContact } from '../lib/supabase';
+import { supabase, Order, OrderItem, OrderItemCheck } from '../lib/supabase';
 import { UserAvatar } from '../components/UserAvatar';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -56,6 +56,10 @@ export function Logistics() {
   const [savingStatus, setSavingStatus] = useState(false);
   const [generatingExcel, setGeneratingExcel] = useState(false);
   const [showPoModal, setShowPoModal] = useState(false);
+  const [logisticsStaff, setLogisticsStaff] = useState<{id:string,contact_name:string,email:string,phone:string}[]>([]);
+  const [assignedTo, setAssignedTo] = useState<string>('');
+  const [poDeliveryDate, setPoDeliveryDate] = useState('');
+  const [poPaymentTerms, setPoPaymentTerms] = useState('съгласно договор');
 
   // PO form fields
   const [poSupplierContact, setPoSupplierContact] = useState('');
@@ -64,28 +68,24 @@ export function Logistics() {
   const [poSupplierEmail, setPoSupplierEmail] = useState('');
   const [poSupplierCompany, setPoSupplierCompany] = useState('');
   const [poSupplierRef, setPoSupplierRef] = useState('');
-  const [poLogisticsIndex, setPoLogisticsIndex] = useState<number>(0);
   const [poLogisticsContact, setPoLogisticsContact] = useState('');
   const [poLogisticsTitle, setPoLogisticsTitle] = useState('');
   const [poLogisticsPhone, setPoLogisticsPhone] = useState('');
   const [poLogisticsEmail, setPoLogisticsEmail] = useState('');
-  const [logisticsContacts, setLogisticsContacts] = useState<LogisticsContact[]>([]);
 
-  function selectLogisticsContact(idx: number) {
-    const c = logisticsContacts[idx];
-    if (!c) return;
-    setPoLogisticsIndex(idx);
-    setPoLogisticsContact(c.name);
-    setPoLogisticsTitle(c.title);
-    setPoLogisticsPhone(c.phone);
-    setPoLogisticsEmail(c.email);
+  async function handleAssignedTo(staffId: string) {
+    setAssignedTo(staffId);
+    await supabase.from('orders').update({ assigned_to: staffId || null }).eq('id', selectedOrder!.id);
+    setOrders(prev => prev.map(o => o.id === selectedOrder!.id ? { ...o, assigned_to: staffId } : o));
   }
 
-  // Initialise logistics fields from current user when modal opens
   function openPoModal() {
-    const matchIdx = logisticsContacts.findIndex(c => c.email === user?.email);
-    const idx = matchIdx >= 0 ? matchIdx : 0;
-    selectLogisticsContact(idx);
+    setPoLogisticsContact(profile?.contact_name || '');
+    setPoLogisticsTitle(profile?.position || '');
+    setPoLogisticsPhone(profile?.phone || '');
+    setPoLogisticsEmail(user?.email || '');
+    setPoDeliveryDate(selectedOrder?.delivery_date?.split('T')[0] || '');
+    setPoPaymentTerms(selectedOrder?.payment_terms || 'съгласно договор');
     setShowPoModal(true);
   }
 
@@ -101,6 +101,20 @@ export function Logistics() {
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
 
+  // Зареди служители от логистиката
+  useEffect(() => {
+    supabase
+      .from('profiles')
+      .select('id, contact_name, email, phone')
+      .eq('role', 'logistics')
+      .then(({ data }) => { if (data) setLogisticsStaff(data); });
+  }, []);
+
+  // Задай assigned_to при отваряне на заявка
+  useEffect(() => {
+    if (selectedOrder) setAssignedTo(selectedOrder.assigned_to || '');
+  }, [selectedOrder]);
+
   useEffect(() => {
     if (!isLogistics) {
       toast.error('Нямате права за достъп до тази страница.');
@@ -108,7 +122,6 @@ export function Logistics() {
       return;
     }
     loadStats();
-    loadLogisticsContacts();
   }, [isLogistics]);
 
   // Reload orders when isLogistics becomes true or statusFilter changes (server-side filter)
@@ -293,17 +306,6 @@ export function Logistics() {
     }
   }
 
-  async function loadLogisticsContacts() {
-    const { data, error } = await supabase
-      .from('logistics_contacts')
-      .select('*')
-      .order('sort_order');
-
-    if (!error && data) {
-      setLogisticsContacts(data as LogisticsContact[]);
-    }
-  }
-
   function openOrder(order: Order) {
     setSelectedOrder(order);
     const items = order.items || [];
@@ -426,6 +428,8 @@ export function Logistics() {
           quantity: item.quantity || 0,
         })),
         delivery_address: selectedOrder.delivery_address || '',
+        delivery_date: poDeliveryDate || '',
+        payment_terms: poPaymentTerms || '',
         desired_date: selectedOrder.desired_date || '',
       };
 
@@ -540,6 +544,19 @@ export function Logistics() {
             <div>
               <p className="text-xs text-gray-500 uppercase font-semibold">Фирма</p>
               <p className="text-gray-800">{selectedOrder.company_name || '—'}</p>
+            </div>
+            <div className="col-span-2 md:col-span-3">
+              <p className="text-xs text-gray-500 uppercase font-semibold mb-1">Служител поел заявката</p>
+              <select
+                value={assignedTo}
+                onChange={e => handleAssignedTo(e.target.value)}
+                className="w-full md:w-72 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent bg-white"
+              >
+                <option value="">— Не е избран —</option>
+                {logisticsStaff.map(s => (
+                  <option key={s.id} value={s.id}>{s.contact_name}</option>
+                ))}
+              </select>
             </div>
             <div>
               <p className="text-xs text-gray-500 uppercase font-semibold">Брой артикули</p>
@@ -722,6 +739,37 @@ export function Logistics() {
               </div>
 
               <div className="p-6 space-y-6">
+                {/* Delivery and payment fields */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-600 mb-1">Място на доставка</label>
+                    <input
+                      type="text"
+                      value={selectedOrder?.delivery_address || ''}
+                      readOnly
+                      className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-50"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-600 mb-1">Дата на доставка</label>
+                    <input
+                      type="date"
+                      value={poDeliveryDate}
+                      onChange={e => setPoDeliveryDate(e.target.value)}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-600 mb-1">Отложено плащане</label>
+                    <input
+                      type="text"
+                      value={poPaymentTerms}
+                      onChange={e => setPoPaymentTerms(e.target.value)}
+                      placeholder="съгласно договор"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent"
+                    />
+                  </div>
+                </div>
                 {/* Two-column contact section */}
                 <div className="grid grid-cols-2 gap-6">
                   {/* LEFT: До (доставчик) */}
@@ -810,15 +858,12 @@ export function Logistics() {
                     <h3 className="font-bold text-gray-700 text-sm uppercase tracking-wide border-b pb-1">От (Логистика)</h3>
                     <div>
                       <label className="block text-xs font-semibold text-gray-600 mb-1">Служител Логистика</label>
-                      <select
-                        value={poLogisticsIndex}
-                        onChange={e => selectLogisticsContact(Number(e.target.value))}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent focus:border-transparent bg-white"
-                      >
-                        {logisticsContacts.map((c, i) => (
-                          <option key={i} value={i}>{c.name} — {c.title}</option>
-                        ))}
-                      </select>
+                      <input
+                        type="text"
+                        value={poLogisticsContact}
+                        readOnly
+                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm bg-gray-50 text-gray-700 cursor-default"
+                      />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-gray-600 mb-1">Тел.:</label>
@@ -896,6 +941,8 @@ export function Logistics() {
                     <p>Необходими документи:</p>
                     <p className="pl-2">сертификати за качество и инструкции за експлоатация</p>
                     {selectedOrder.delivery_address && <p>Адрес за доставка: {selectedOrder.delivery_address}</p>}
+                    {poDeliveryDate && <p>Дата на доставка: {poDeliveryDate}</p>}
+                    {poPaymentTerms && <p>Плащане: {poPaymentTerms}</p>}
                     {selectedOrder.desired_date && <p>Срок на доставка: {selectedOrder.desired_date}</p>}
                     <p>Начин на плащане: с банков превод до 30 дни след доставка</p>
                     <p className="pt-1">Моля за потвърждение на поръчката по позиции.</p>

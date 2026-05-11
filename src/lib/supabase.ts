@@ -30,6 +30,7 @@ export type Profile = {
   phone: string;
   email: string;
   role: 'admin' | 'user' | 'logistics' | 'warehouse';
+  position?: string;
   created_at: string;
   updated_at: string;
 };
@@ -113,6 +114,9 @@ export type Order = {
   desired_date: string;
   delivery_address: string;
   additional_notes: string;
+  assigned_to: string | null;
+  delivery_date: string | null;
+  payment_terms: string;
   items: OrderItem[];
   status: 'pending' | 'processing' | 'completed' | 'cancelled';
   created_at: string;
