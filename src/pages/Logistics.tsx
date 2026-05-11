@@ -741,7 +741,7 @@ export function Logistics() {
 
               <div className="p-6 space-y-6">
                 {/* Delivery and payment fields */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-gray-600 mb-1">Място на доставка</label>
                     <input
@@ -757,16 +757,6 @@ export function Logistics() {
                       type="date"
                       value={poDeliveryDate}
                       onChange={e => setPoDeliveryDate(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-600 mb-1">Отложено плащане</label>
-                    <input
-                      type="text"
-                      value={poPaymentTerms}
-                      onChange={e => setPoPaymentTerms(e.target.value)}
-                      placeholder="съгласно договор"
                       className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-accent"
                     />
                   </div>
