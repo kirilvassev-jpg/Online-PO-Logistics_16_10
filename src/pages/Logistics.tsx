@@ -941,11 +941,8 @@ export function Logistics() {
                   <div className="text-xs text-gray-600 space-y-0.5 pt-2">
                     <p>Необходими документи:</p>
                     <p className="pl-2">сертификати за качество и инструкции за експлоатация</p>
-                    {selectedOrder.delivery_address && <p>Адрес за доставка: {selectedOrder.delivery_address}</p>}
-                    {poDeliveryDate && <p>Дата на доставка: {poDeliveryDate}</p>}
-                    {poPaymentTerms && <p>Плащане: {poPaymentTerms}</p>}
+                    {poPaymentTerms && <p>Условия на плащане: {poPaymentTerms}</p>}
                     {selectedOrder.desired_date && <p>Срок на доставка: {selectedOrder.desired_date}</p>}
-                    <p>Начин на плащане: с банков превод до 30 дни след доставка</p>
                     <p className="pt-1">Моля за потвърждение на поръчката по позиции.</p>
                     <p>Благодарим предварително!</p>
                     <p className="pt-1">С уважение,</p>
