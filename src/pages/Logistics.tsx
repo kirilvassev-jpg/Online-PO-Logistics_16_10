@@ -942,7 +942,6 @@ export function Logistics() {
                     <p>Необходими документи:</p>
                     <p className="pl-2">сертификати за качество и инструкции за експлоатация</p>
                     {poPaymentTerms && <p>Условия на плащане: {poPaymentTerms}</p>}
-                    {selectedOrder.desired_date && <p>Срок на доставка: {selectedOrder.desired_date}</p>}
                     <p className="pt-1">Моля за потвърждение на поръчката по позиции.</p>
                     <p>Благодарим предварително!</p>
                     <p className="pt-1">С уважение,</p>
