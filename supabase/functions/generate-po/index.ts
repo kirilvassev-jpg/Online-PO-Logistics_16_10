@@ -29,6 +29,8 @@ interface PORequest {
   items: POItem[];
   delivery_address: string;
   desired_date: string;
+  delivery_date?: string;
+  payment_terms?: string;
 }
 
 function padTwo(n: number): string {
@@ -96,7 +98,7 @@ Deno.serve(async (req) => {
       order_id,
       supplier_contact, supplier_gender, supplier_phone, supplier_email, supplier_company, supplier_ref,
       logistics_contact, logistics_title, logistics_phone, logistics_email,
-      items, delivery_address, desired_date,
+      items, delivery_address, desired_date, delivery_date, payment_terms,
     } = poReq;
 
     if (!order_id || !items || items.length === 0) {
@@ -147,6 +149,18 @@ Deno.serve(async (req) => {
     const labelFont: Partial<ExcelJS.Font> = { bold: true, size: 11 };
     const valFont: Partial<ExcelJS.Font> = { size: 11 };
 
+    // Header row "До:" / "От:"
+    const contactHeaderRow = 3;
+    ws.getRow(contactHeaderRow).height = 16;
+    ws.mergeCells(contactHeaderRow, 2, contactHeaderRow, 3);
+    const hdTo = ws.getCell(contactHeaderRow, 2);
+    hdTo.value = 'До:';
+    hdTo.font = { bold: true, size: 11, color: { argb: BLUE } };
+    ws.mergeCells(contactHeaderRow, 5, contactHeaderRow, 6);
+    const hdFrom = ws.getCell(contactHeaderRow, 5);
+    hdFrom.value = 'От:';
+    hdFrom.font = { bold: true, size: 11, color: { argb: BLUE } };
+
     const supplierRows: [string, string][] = [
       ['Служител:', supplier_contact || ''],
       ['Тел:', supplier_phone || ''],
@@ -162,7 +176,7 @@ Deno.serve(async (req) => {
       ['Дата:', todayFormatted()],
     ];
 
-    const contactStartRow = 3;
+    const contactStartRow = contactHeaderRow + 1;
     const maxContactRows = Math.max(supplierRows.length, logisticsRows.length);
     for (let i = 0; i < maxContactRows; i++) {
       const r = contactStartRow + i;
@@ -272,9 +286,11 @@ Deno.serve(async (req) => {
       '',
       'Необходими документи:',
       '   сертификати за качество и инструкции за експлоатация',
-      `Адрес за доставка: ${delivery_address || ''}`,
-      `Срок на доставка: ${desired_date || ''}`,
-      'Начин на плащане: с банков превод до 30 дни след доставка',
+      ...(delivery_address ? [`Адрес за доставка: ${delivery_address}`] : []),
+      ...(delivery_date ? [`Дата на доставка: ${delivery_date}`] : []),
+      ...(desired_date ? [`Срок на доставка: ${desired_date}`] : []),
+      `Начин на плащане: ${payment_terms || 'с банков превод до 30 дни след доставка'}`,
+
       '',
       'Моля за потвърждение на поръчката по позиции.',
       'Благодарим предварително!',
