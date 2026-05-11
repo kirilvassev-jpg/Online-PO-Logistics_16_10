@@ -106,7 +106,8 @@ export function Logistics() {
     supabase
       .from('profiles')
       .select('id, contact_name, email, phone')
-      .eq('role', 'logistics')
+      .in('role', ['admin', 'logistics'])
+      .order('contact_name')
       .then(({ data }) => { if (data) setLogisticsStaff(data); });
   }, []);
 
