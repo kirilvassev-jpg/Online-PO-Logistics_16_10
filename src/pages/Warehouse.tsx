@@ -21,7 +21,7 @@ export function Warehouse() {
   useEffect(() => {
     if (!isWarehouse) {
       toast.error('Нямате права за достъп до тази страница.');
-      navigate('/catalog');
+      navigate('/dashboard');
       return;
     }
     loadData();
@@ -302,11 +302,11 @@ export function Warehouse() {
             </div>
             <div className="flex items-center gap-4">
               <button
-                onClick={() => navigate('/catalog')}
+                onClick={() => navigate('/dashboard')}
                 className="bg-white/10 text-white px-4 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-2"
               >
                 <ArrowLeft className="w-5 h-5" />
-                Каталог
+                Таблото
               </button>
               <button
                 onClick={loadData}
