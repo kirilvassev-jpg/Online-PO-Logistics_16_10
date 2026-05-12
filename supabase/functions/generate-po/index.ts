@@ -320,7 +320,16 @@ Deno.serve(async (req) => {
     const base64 = btoa(binary);
 
     const shortId = order_id.slice(0, 8).toUpperCase();
-    const filename = `PO-${shortId}-${currentYear()}.xlsx`;
+    const d = new Date();
+    const dateStamp = `${padTwo(d.getDate())}-${padTwo(d.getMonth() + 1)}-${d.getFullYear()}`;
+    const safeSupplier = (supplier_company || supplier_contact || '')
+      .trim()
+      .replace(/[^а-яА-Яa-zA-Z0-9\s_-]/g, '')
+      .replace(/\s+/g, '_')
+      .slice(0, 40);
+    const filename = safeSupplier
+      ? `PO-${safeSupplier}-${dateStamp}.xlsx`
+      : `PO-${shortId}-${dateStamp}.xlsx`;
 
     return new Response(
       JSON.stringify({ excelFile: base64, fileName: filename }),
