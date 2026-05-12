@@ -1118,7 +1118,7 @@ export function Logistics() {
                 className="bg-white/10 text-white px-4 py-2 rounded-lg font-semibold hover:bg-white/20 transition flex items-center gap-2"
               >
                 <ArrowLeft className="w-5 h-5" />
-                Върни
+                Назад
               </button>
               <button
                 onClick={() => { offsetRef.current = 0; loadStats(); loadOrders(true); }}
