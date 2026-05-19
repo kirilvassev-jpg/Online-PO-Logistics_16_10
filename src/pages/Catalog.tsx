@@ -127,8 +127,11 @@ export function Catalog() {
         query = query.eq('category_id', selectedCategory);
       }
 
-      if (searchQuery.trim()) {
-        query = query.or(`code_bora.ilike.%${searchQuery}%,name.ilike.%${searchQuery}%`);
+      const trimmedQuery = searchQuery.trim();
+      if (trimmedQuery) {
+        query = query.or(
+          `code_bora.ilike.%${trimmedQuery}%,name.ilike.%${trimmedQuery}%,code_sv.ilike.%${trimmedQuery}%,name_sv.ilike.%${trimmedQuery}%`
+        );
       }
 
       const { data, error } = await query;
