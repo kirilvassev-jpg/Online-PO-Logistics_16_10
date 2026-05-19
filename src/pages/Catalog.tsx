@@ -142,6 +142,20 @@ export function Catalog() {
       }
 
       const results = data || [];
+
+      // При активно търсене — BORA съвпаденията излизат преди СВ съвпаденията
+      if (trimmedQuery) {
+        const lq = trimmedQuery.toLowerCase();
+        results.sort((a, b) => {
+          const aBoraMatch =
+            a.code_bora.toLowerCase().includes(lq) || a.name.toLowerCase().includes(lq);
+          const bBoraMatch =
+            b.code_bora.toLowerCase().includes(lq) || b.name.toLowerCase().includes(lq);
+          if (aBoraMatch === bBoraMatch) return 0;
+          return aBoraMatch ? -1 : 1;
+        });
+      }
+
       if (reset) {
         setFilteredProducts(results);
       } else {
